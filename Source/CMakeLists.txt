@@ -3,6 +3,8 @@ km_find_package(
 	REQUIRED
 )
 
+include(CheckIncludeFileCXX)
+
 add_library(km_test)
 
 km_define_export_macro(km_test KM_TEST_API)
@@ -13,6 +15,40 @@ set_target_properties(
 	OUTPUT_NAME "KM.Test"
 	EXPORT_NAME "Test"
 )
+
+# Determine how we're going to (un)load binary test modules at runtime.
+check_include_file_cxx("Windows.h" HAS_WINDOWS_H)
+if(HAS_WINDOWS_H)
+	# The system has Windows headers available.
+	# We're going to use LoadLibrary()/FreeLibrary() to load/unload test modules.
+	target_compile_definitions(
+		km_test
+		PRIVATE
+			"MODULE_LOAD_USE_WINAPI=1"
+	)
+	message(VERBOSE "Using WinApi LoadLibrary()/FreeLibrary() for dynamic linking binary modules.")
+else()
+	check_include_file_cxx("dlfcn.h" HAS_POSIX_DLFCN_H)
+	if (HAS_POSIX_DLFCN_H)
+		# The system has POSIX headers available.
+		# We're going to use dlopen()/dlclose() to load/unload test modules.
+		target_compile_definitions(
+			km_test
+			PRIVATE
+				"MODULE_LOAD_USE_POSIX_DLFCN=1"
+		)
+		# <dlfcn.h> requires linking against libdl.
+		target_link_libraries(
+			km_test
+			PRIVATE
+				dl
+		)
+		message(VERBOSE "Using POSIX dlopen()/dlclose() for dynamic linking binary modules.")
+	else()
+		# Platform is unsupported.
+		message(FATAL_ERROR "Couldn't find a suitable dynamic linking facility for (un)loading binary modules. The platform ${CMAKE_SYSTEM_NAME} is not supported.")
+	endif()
+endif()
 
 # Make project headers accessible by specifying their path from the source directory.
 target_include_directories(km_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -30,6 +66,8 @@ km_target_sources(
 	"FrameworkPrivate.h"
 	"LogDevice.cc"
 	"LogDevice.h" PUBLIC_HEADER
+	"Module.cc"
+	"Module.h"
 	"RunnerFramework.cc"
 	"RunnerFramework.h" PUBLIC_HEADER
 	"Test.cc"
