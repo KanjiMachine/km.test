@@ -7,6 +7,11 @@ include(CheckIncludeFileCXX)
 
 add_library(km_test)
 
+add_dependencies(
+	km_test
+	km_test_cmake_scripts
+)
+
 km_define_export_macro(km_test KM_TEST_API)
 
 set_target_properties(
@@ -76,7 +81,7 @@ km_target_sources(
 	"TestFramework.inl" PUBLIC_HEADER
 )
 
-# We don't have a per-target export file, as KM.Common defines only one target.
+# We don't have a per-target export file, as KM.Test installs only one target.
 km_install_target(km_test NO_EXPORT)
 
 # This is the only component of this project, so the main export file is be the component export file.

@@ -35,7 +35,7 @@ KM_TEST_API Span<Record const> getAllTests();
 //!       Also remember that loading arbitrary modules might result in loading malicious code; you can control which modules
 //!       to load through the module loader policy.
 KM_TEST_API int loadTestModules(std::string_view t_modulesDirectoryPath, IModuleLoaderPolicy& t_policy);
-inline int loadTestModules(std::string_view t_modulesDirectoryPath, IModuleLoaderPolicy&& t_policy) { loadTestModules(t_modulesDirectoryPath, t_policy); }
+inline int loadTestModules(std::string_view t_modulesDirectoryPath, IModuleLoaderPolicy&& t_policy) { return loadTestModules(t_modulesDirectoryPath, t_policy); }
 
 //! @brief Unload all the test modules loaded dynamically via loadTestModules().
 //! This method can be used to free the resources associated to test modules when they're not necessary anymore.

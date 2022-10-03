@@ -28,15 +28,26 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
 # Put all the projects under a common IDE filter.
-set(CMAKE_FOLDER "KM")
+set(CMAKE_FOLDER "KM/Test")
 # All the exported targets will be prefixed with this namespace.
 set(KM_EXPORT_NAMESPACE "KM::")
 # The CMake files will be installed under this prefix.
 set(KM_CMAKE_INSTALL_PREFIX "lib/cmake/${PROJECT_NAME}")
 
-# Add the CMake subdirectory.
-# It will create a custom target that collects all the CMake scripts in that directory.
-add_subdirectory(CMake)
+# Add a custom target that collects all the CMake scripts.
+add_custom_target(km_test_cmake_scripts)
+set_target_properties(
+	km_test_cmake_scripts PROPERTIES
+	PROJECT_LABEL "CMake scripts"
+)
+km_target_sources(
+	km_test_cmake_scripts
+	"CMake/Common.cmake"
+	"CMake/${PROJECT_NAME}-config.cmake.in"
+)
 
 # Add the Source subdirectory.
-add_subdirectory(Source)
+add_subdirectory("Source")
+
+# Add the ConsoleRunner subdirectory.
+add_subdirectory("ConsoleRunner")
