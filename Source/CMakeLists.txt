@@ -26,10 +26,16 @@ target_link_libraries(
 km_target_sources(
 	km_test
 	INCLUDE_PREFIX "KM/Test"
+	"FrameworkPrivate.cc"
+	"FrameworkPrivate.h"
 	"LogDevice.cc"
 	"LogDevice.h" PUBLIC_HEADER
+	"RunnerFramework.cc"
+	"RunnerFramework.h" PUBLIC_HEADER
 	"Test.cc"
 	"Test.h" PUBLIC_HEADER
+	"TestFramework.h" PUBLIC_HEADER
+	"TestFramework.inl" PUBLIC_HEADER
 )
 
 # We don't have a per-target export file, as KM.Common defines only one target.

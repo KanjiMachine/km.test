@@ -6,6 +6,8 @@
 
 #include "Test.h"
 
+#include "FrameworkPrivate.h"
+
 namespace km::test
 {
 Test::Test(ILogDevice* t_pLogDevice) :
@@ -22,7 +24,7 @@ Test::~Test()
 {
 }
 
-bool Test::Run(const char* t_szTestWorkingDir, const char*& t_szFailureFileName, int& t_failureLineNumber)
+bool Test::Run(char const* t_szTestWorkingDir, char const*& t_szFailureFileName, int& t_failureLineNumber)
 {
   if (m_isRunning)
   {
@@ -44,12 +46,12 @@ bool Test::Run(const char* t_szTestWorkingDir, const char*& t_szFailureFileName,
   return m_isSuccessful;
 }
 
-const char* Test::Dir() const
+char const* Test::Dir() const
 {
   return m_testWorkingDir.c_str();
 }
 
-void Test::Failure(const char* t_szFileName, int t_lineNumber)
+void Test::Failure(char const* t_szFileName, int t_lineNumber)
 {
   m_szFailureFileName = t_szFileName;
   m_failureLineNumber = t_lineNumber;
@@ -61,17 +63,6 @@ bool Test::IsFailed() const
   return !m_isSuccessful;
 }
 
-static Records& getTestsInternal()
-{
-  static Records s_tests;
-  return s_tests;
-}
-
-const Records& getTests()
-{
-  return getTestsInternal();
-}
-
 Registration::Registration(Record&& t_newRecord) :
   m_testName()
 {
@@ -79,8 +70,8 @@ Registration::Registration(Record&& t_newRecord) :
   // @todo Assert.
   if (!t_newRecord.name.empty())
   {
-    Records& records = getTestsInternal();
-    const auto it = std::find_if(records.cbegin(), records.cend(), [&t_newRecord](const Record& t_record) { return (t_record.name == t_newRecord.name); });
+    std::vector<Record>& records = detail::getTests();
+    auto const it = std::find_if(records.cbegin(), records.cend(), [&t_newRecord](Record const& t_record) { return (t_record.name == t_newRecord.name); });
     // @todo Warning if duplicate is found.
     if (it == records.cend())
     {
@@ -95,8 +86,8 @@ Registration::~Registration()
   // Unregister the test if it was registered before.
   if (!m_testName.empty())
   {
-    Records& records = getTestsInternal();
-    const auto it = std::find_if(records.crbegin(), records.crend(), [this](const Record& t_record) { return t_record.name == m_testName; });
+    std::vector<Record>& records = detail::getTests();
+    auto const it = std::find_if(records.crbegin(), records.crend(), [this](Record const& t_record) { return t_record.name == m_testName; });
     if (it != records.crend())
     {
       // The reverse iterator's base actually points to the following element (from iterator's point of view), so the get the right one
