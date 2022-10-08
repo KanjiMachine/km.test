@@ -6,17 +6,15 @@
 
 #include "Logger.h"
 
+#include "ILogDevice.h"
+
 // C++
 #include <cstdio>
-#include <cstring>
 #include <iomanip>
+#include <sstream>
 
 namespace km::test
 {
-ILogDevice::~ILogDevice()
-{
-}
-
 Logger::Logger(ILogDevice* t_pLogDevice) :
   m_pLogDevice(t_pLogDevice),
   m_indentLevel(0)
@@ -27,14 +25,14 @@ Logger::~Logger()
 {
 }
 
-void Logger::Log(std::string_view t_message) const
-{
-  Log() << t_message;
-}
-
 LoggerEntry Logger::Log() const
 {
-  return LoggerEntry(m_pLogDevice, m_indentLevel);
+  LoggerEntry entry(m_pLogDevice);
+  if (m_indentLevel > 0)
+  {
+    entry << std::setw(m_indentLevel * 2) << std::setfill(' ') << "";
+  }
+  return entry;
 }
 
 void Logger::AddIndent(std::size_t t_indentLevel)
@@ -47,52 +45,51 @@ void Logger::RemoveIndent(std::size_t t_indentLevel)
   m_indentLevel -= t_indentLevel;
 }
 
-Logger::IndentScope::IndentScope(Logger& t_logger, std::size_t t_indentLevel) :
-  m_logger(t_logger),
-  m_indentLevel(t_indentLevel)
+struct LoggerEntry::Private
 {
-  m_logger.AddIndent(m_indentLevel);
-}
+  std::stringstream buffer;
+  ILogDevice* pOwner;
 
-Logger::IndentScope::~IndentScope()
-{
-  m_logger.RemoveIndent(m_indentLevel);
-}
-
-LoggerEntry::LoggerEntry(ILogDevice* t_pOwner, std::size_t t_indentLevel) :
-  m_pOwner(t_pOwner),
-  m_pContent()
-{
-  m_pContent = std::make_unique<std::stringstream>();
-  if (t_indentLevel > 0)
+  Private(ILogDevice* t_pOwner) :
+    buffer(),
+    pOwner(t_pOwner)
   {
-    *m_pContent << std::setw(t_indentLevel * 2) << std::setfill(' ') << "";
   }
+};
+
+LoggerEntry::LoggerEntry(ILogDevice* t_pOwner) :
+  m_pPrivate(new Private(t_pOwner))
+{
 }
 
 LoggerEntry::LoggerEntry(LoggerEntry&& t_other) noexcept :
-  m_pOwner(std::exchange(t_other.m_pOwner, nullptr)),
-  m_pContent(std::move(t_other.m_pContent))
+  m_pPrivate(std::exchange(t_other.m_pPrivate, nullptr))
 {
 }
 
 LoggerEntry::~LoggerEntry()
 {
-  if (m_pOwner && m_pContent)
+  if (m_pPrivate)
   {
-    m_pOwner->Log(m_pContent->str());
+    if (m_pPrivate->pOwner)
+    {
+      m_pPrivate->pOwner->Log(m_pPrivate->buffer.str());
+    }
+
+    delete m_pPrivate;
   }
 }
 
-LoggerEntry& LoggerEntry::operator=(LoggerEntry&& t_other) noexcept
+LoggerEntry& LoggerEntry::operator=(LoggerEntry t_other)
 {
-  if (this != &t_other)
-  {
-    m_pOwner = std::exchange(t_other.m_pOwner, nullptr);
-    m_pContent = std::move(t_other.m_pContent);
-  }
-
+  Swap(t_other);
   return *this;
+}
+
+void LoggerEntry::Swap(LoggerEntry& t_other) noexcept
+{
+  using std::swap;
+  swap(m_pPrivate, t_other.m_pPrivate);
 }
 
 LoggerEntry& LoggerEntry::operator()(char const* t_szFormatString, ...) &
@@ -125,6 +122,138 @@ LoggerEntry LoggerEntry::operator()(char const* t_szFormatString, std::va_list t
   return std::move(*this);
 }
 
+LoggerEntry& LoggerEntry::operator<<(unsigned int t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(unsigned int t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
+LoggerEntry& LoggerEntry::operator<<(unsigned char t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(unsigned char t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
+LoggerEntry& LoggerEntry::operator<<(unsigned short t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(unsigned short t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
+LoggerEntry& LoggerEntry::operator<<(unsigned long t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(unsigned long t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
+LoggerEntry& LoggerEntry::operator<<(unsigned long long t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(unsigned long long t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
+LoggerEntry& LoggerEntry::operator<<(signed int t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(signed int t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
+LoggerEntry& LoggerEntry::operator<<(signed char t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(signed char t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
+LoggerEntry& LoggerEntry::operator<<(signed short t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(signed short t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
+LoggerEntry& LoggerEntry::operator<<(signed long t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(signed long t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
+LoggerEntry& LoggerEntry::operator<<(signed long long t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(signed long long t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
+LoggerEntry& LoggerEntry::operator<<(char t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LoggerEntry LoggerEntry::operator<<(char t_value) &&
+{
+  Insert(t_value);
+  return std::move(*this);
+}
+
 LoggerEntry& LoggerEntry::operator<<(bool t_value) &
 {
   Insert(t_value);
@@ -132,102 +261,6 @@ LoggerEntry& LoggerEntry::operator<<(bool t_value) &
 }
 
 LoggerEntry LoggerEntry::operator<<(bool t_value) &&
-{
-  Insert(t_value);
-  return std::move(*this);
-}
-
-LoggerEntry& LoggerEntry::operator<<(uint8_t t_value) &
-{
-  Insert(t_value);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(uint8_t t_value) &&
-{
-  Insert(t_value);
-  return std::move(*this);
-}
-
-LoggerEntry& LoggerEntry::operator<<(uint16_t t_value) &
-{
-  Insert(t_value);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(uint16_t t_value) &&
-{
-  Insert(t_value);
-  return std::move(*this);
-}
-
-LoggerEntry& LoggerEntry::operator<<(uint32_t t_value) &
-{
-  Insert(t_value);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(uint32_t t_value) &&
-{
-  Insert(t_value);
-  return std::move(*this);
-}
-
-LoggerEntry& LoggerEntry::operator<<(uint64_t t_value) &
-{
-  Insert(t_value);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(uint64_t t_value) &&
-{
-  Insert(t_value);
-  return std::move(*this);
-}
-
-LoggerEntry& LoggerEntry::operator<<(int8_t t_value) &
-{
-  Insert(t_value);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(int8_t t_value) &&
-{
-  Insert(t_value);
-  return std::move(*this);
-}
-
-LoggerEntry& LoggerEntry::operator<<(int16_t t_value) &
-{
-  Insert(t_value);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(int16_t t_value) &&
-{
-  Insert(t_value);
-  return std::move(*this);
-}
-
-LoggerEntry& LoggerEntry::operator<<(int32_t t_value) &
-{
-  Insert(t_value);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(int32_t t_value) &&
-{
-  Insert(t_value);
-  return std::move(*this);
-}
-
-LoggerEntry& LoggerEntry::operator<<(int64_t t_value) &
-{
-  Insert(t_value);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(int64_t t_value) &&
 {
   Insert(t_value);
   return std::move(*this);
@@ -257,13 +290,13 @@ LoggerEntry LoggerEntry::operator<<(double t_value) &&
   return std::move(*this);
 }
 
-LoggerEntry& LoggerEntry::operator<<(char t_value) &
+LoggerEntry& LoggerEntry::operator<<(long double t_value) &
 {
   Insert(t_value);
   return *this;
 }
 
-LoggerEntry LoggerEntry::operator<<(char t_value) &&
+LoggerEntry LoggerEntry::operator<<(long double t_value) &&
 {
   Insert(t_value);
   return std::move(*this);
@@ -317,45 +350,9 @@ LoggerEntry LoggerEntry::operator<<(void const* t_pValue) &&
   return std::move(*this);
 }
 
-LoggerEntry& LoggerEntry::operator<<(IosBaseManipulator t_fnManipulator) &
-{
-  Insert(t_fnManipulator);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(IosBaseManipulator t_fnManipulator) &&
-{
-  Insert(t_fnManipulator);
-  return std::move(*this);
-}
-
-LoggerEntry& LoggerEntry::operator<<(IosManipulator t_fnManipulator) &
-{
-  Insert(t_fnManipulator);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(IosManipulator t_fnManipulator) &&
-{
-  Insert(t_fnManipulator);
-  return std::move(*this);
-}
-
-LoggerEntry& LoggerEntry::operator<<(OStreamManipulator t_fnManipulator) &
-{
-  Insert(t_fnManipulator);
-  return *this;
-}
-
-LoggerEntry LoggerEntry::operator<<(OStreamManipulator t_fnManipulator) &&
-{
-  Insert(t_fnManipulator);
-  return std::move(*this);
-}
-
 void LoggerEntry::Insert(char const* t_szFormatString, std::va_list t_formatArgs)
 {
-  if (m_pOwner && m_pContent)
+  if (m_pPrivate && m_pPrivate->pOwner)
   {
     std::va_list args;
 
@@ -372,17 +369,38 @@ void LoggerEntry::Insert(char const* t_szFormatString, std::va_list t_formatArgs
       std::vsnprintf(pBuffer.get(), bufferSize, t_szFormatString, args);
       va_end(args);
 
-      m_pContent->write(pBuffer.get(), count);
+      m_pPrivate->buffer.write(pBuffer.get(), count);
     }
+  }
+}
+
+void LoggerEntry::Insert(CustomInserter t_fnInserter, void const* t_pInserterState)
+{
+  if (m_pPrivate && m_pPrivate->pOwner)
+  {
+    t_fnInserter(m_pPrivate->buffer, t_pInserterState);
   }
 }
 
 template<typename T>
 void LoggerEntry::Insert(T const& t_value)
 {
-  if (m_pOwner && m_pContent)
+  if (m_pPrivate && m_pPrivate->pOwner)
   {
-    (*m_pContent) << t_value;
+    m_pPrivate->buffer << t_value;
   }
 }
+
+LoggerIndentScope::LoggerIndentScope(Logger& t_logger, std::size_t t_indentLevel) :
+  m_logger(t_logger),
+  m_indentLevel(t_indentLevel)
+{
+  m_logger.AddIndent(m_indentLevel);
+}
+
+LoggerIndentScope::~LoggerIndentScope()
+{
+  m_logger.RemoveIndent(m_indentLevel);
+}
+
 }

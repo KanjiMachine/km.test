@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "Logger.h"
+#include "ILogDevice.h"
 #include "Test.h"
 
 // KM.Common

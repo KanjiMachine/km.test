@@ -69,16 +69,24 @@ km_target_sources(
 	INCLUDE_PREFIX "KM/Test"
 	"FrameworkPrivate.cc"
 	"FrameworkPrivate.h"
+	"ILogDevice.h" PUBLIC_HEADER
 	"Logger.cc"
 	"Logger.h" PUBLIC_HEADER
+	"Logger.inl" PUBLIC_HEADER
 	"Module.cc"
 	"Module.h"
+	"Registration.cc"
+	"Registration.h" PUBLIC_HEADER
+	"Registration.inl" PUBLIC_HEADER
 	"RunnerFramework.cc"
 	"RunnerFramework.h" PUBLIC_HEADER
 	"Test.cc"
 	"Test.h" PUBLIC_HEADER
+	"TestFramework.cc"
 	"TestFramework.h" PUBLIC_HEADER
 	"TestFramework.inl" PUBLIC_HEADER
+	"TestPrivate.cc"
+	"TestPrivate.h"
 )
 
 # We don't have a per-target export file, as KM.Test installs only one target.

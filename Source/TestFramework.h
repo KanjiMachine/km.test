@@ -7,7 +7,48 @@
 #pragma once
 
 #include "Logger.h"
+#include "Registration.h"
 #include "Test.h"
+
+namespace km::test
+{
+//! @brief RAII object for indenting log messages during a test.
+class KM_TEST_API LogIndent
+{
+public:
+  explicit LogIndent(std::size_t t_indentLevel = 1);
+  ~LogIndent();
+
+private:
+  std::size_t m_indentLevel;
+};
+
+//! @brief Log a message inside a test.
+//! @return A log entry.
+KM_TEST_API LoggerEntry log();
+
+//! @brief Log a message inside a test.
+//! @param t_szFormatMessage The message as a format string.
+//! @param ... The format arguments.
+KM_TEST_API void log(char const* t_szFormatMessage, ...);
+
+//! @brief Log a message inside a test.
+//! @param t_szFormatMessage The message as a format string.
+//! @param t_formatArgs The format arguments.
+KM_TEST_API void logv(char const* t_szFormatMessage, std::va_list t_formatArgs);
+
+//! @return The path to the working dir that tests can use for reading and writing files.
+KM_TEST_API std::string_view dir();
+
+//! @brief Mark the current test as failed.
+//! Use KM_TEST_FAILED or KM_TEST_REQUIRED instead of calling this method directly, because those macros will supply the correct parameter values.
+//! @param t_szFileName The source file name where the test failed.
+//! @param t_lineNumber The source line number where the test failed.
+KM_TEST_API void failure(std::string_view t_fileName, int t_lineNumber);
+
+//! @return true if the test has failed, false otherwise.
+KM_TEST_API bool isFailed();
+}
 
 //! @brief Define a new test.
 //! @param T_TEST_NAME The name of this test. It cannot be an empty string and must be unique. Tests can be organized into (nested) categories by separating them with the character '/'.
