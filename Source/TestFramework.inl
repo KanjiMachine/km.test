@@ -19,11 +19,11 @@
   public: \
     using Test::Test; \
   protected: \
-    virtual void Run() override; \
+    virtual void Execute() override; \
   }; \
   KM_USED ::km::test::Registration KM_JOIN(s_testRegistration_, T_TEST_NUMBER) = ::km::test::Registration::Create<KM_JOIN(Test_, T_TEST_NUMBER)>(T_TEST_NAME); \
   } \
-  void KM_JOIN(Test_, T_TEST_NUMBER)::Run()
+  void KM_JOIN(Test_, T_TEST_NUMBER)::Execute()
 
 #define KM_TYPED_TEST_(T_TYPED_TEST_ID, T_TEST_NAME) \
   namespace \
@@ -35,11 +35,11 @@
     using Test::Test; \
     static constexpr char s_szName[] = T_TEST_NAME; \
   protected: \
-    virtual void Run() override; \
+    virtual void Execute() override; \
   }; \
   } \
   template<typename TTypeArgument> \
-  void KM_JOIN(TypedTest_, T_TYPED_TEST_ID)<TTypeArgument>::Run()
+  void KM_JOIN(TypedTest_, T_TYPED_TEST_ID)<TTypeArgument>::Execute()
 
 #define KM_TYPED_TEST_INSTANCE_(T_TEST_NUMBER, T_TYPED_TEST_ID, T_TYPE) \
   namespace { \
@@ -52,7 +52,7 @@
 #define KM_TEST_FAILED_ \
   do \
   { \
-    this->Failure(__FILE__, __LINE__); \
+    ::km::test::failure({ __FILE__ }, __LINE__); \
     return; \
   } \
   while (false)
@@ -62,7 +62,7 @@
   { \
     if (!(T_CHECK)) \
     { \
-      this->Failure(__FILE__, __LINE__); \
+      ::km::test::failure({ __FILE__ }, __LINE__); \
       return; \
     } \
   } \

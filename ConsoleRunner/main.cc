@@ -16,6 +16,8 @@
 #include <tuple>
 #include <vector>
 
+namespace
+{
 //! @brief Simple log device that outputs the log messages into the console.
 class ConsoleLogDevice : public km::test::ILogDevice
 {
@@ -26,46 +28,60 @@ class ConsoleLogDevice : public km::test::ILogDevice
   }
   // ~ILogDevice
 };
+}
 
 //! @brief Default directory where unit test modules will be searched.
 constexpr std::string_view kDefaultUnitTestsDir{ "./UnitTests" };
 
 int main(int t_argc, char** t_pArgv)
 {
+  using namespace std::string_view_literals;
+
+  // Get the current working directory.
+  std::error_code error;
+  std::string const currentPath = std::filesystem::current_path(error).string();
+  if (error)
+  {
+    return 0;
+  }
+
   // Load all the tests available in the default sub-directory.
   int const loadedModulesCount = km::test::loadTestModules(kDefaultUnitTestsDir, km::test::module_loader_policies::LoadAll{});
   std::cout << "Loaded " << loadedModulesCount << " modules from the unit tests dir '" << std::filesystem::absolute(kDefaultUnitTestsDir) << "'.\n\n";
+  std::cout.flush();
 
   // Run all the tests.
   ConsoleLogDevice logDevice;
-  int testCount = 0;
-  int successfulTests = 0;
-  std::vector<std::tuple<std::string, char const*, int>> failedTests;
-  for (km::test::Record const& test : km::test::getAllTests())
+  std::vector<std::tuple<std::string_view, std::string_view, int>> failedTests;
+  for (auto& [ testName, fnTestFactory ] : km::test::getAllTests())
   {
-    ++testCount;
-    bool isSuccessful = false;
-    char const* szFailureFileName = "";
-    int failureLineNumber = 0;
-    std::cout << "Running test '" << test.name << "'..." << std::endl;
-    std::shared_ptr<km::test::Test> const pTest = test.fnFactory(&logDevice);
+    std::shared_ptr<km::test::Test> const pTest = fnTestFactory(currentPath, &logDevice);
     if (pTest)
     {
-      isSuccessful = pTest->Run("", szFailureFileName, failureLineNumber);
-    }
-    if (isSuccessful)
-    {
-      ++successfulTests;
-      std::cout << "Test '" << test.name << "' SUCCEEDED.\n" << std::endl;
+      std::cout << "Running test '" << testName << "'..." << std::endl;
+      km::test::Result const testResult = pTest->Run();
+      if (testResult)
+      {
+        std::cout << "Test '" << testName << "' SUCCEEDED.\n";
+      }
+      else
+      {
+        failedTests.emplace_back(testName, testResult.failureFileName, testResult.failureLineNumber);
+        std::cout << "Test '" << testName << "' FAILED at file '" << testResult.failureFileName << "', line " << testResult.failureLineNumber << ".\n";
+      }
     }
     else
     {
-      failedTests.emplace_back(test.name, szFailureFileName, failureLineNumber);
-      std::cout << "Test '" << test.name << "' FAILED at file '" << szFailureFileName << "', line " << failureLineNumber << ".\n" << std::endl;
+      failedTests.emplace_back(testName, "<test did not start>"sv, -1);
+      std::cout << "Test '" << testName << "' could not be started. Skipped.\n";
     }
+
+    std::cout << std::endl;
   }
 
   // Print some stats.
+  std::size_t const testCount = km::test::getAllTests().size();
+  std::size_t const successfulTests = testCount - failedTests.size();
   float const successRate = ((testCount > 0) ? (float(successfulTests) / float(testCount)) : 1.f) * 100.f;
   std::cout << "All tests have been run. Here are some stats:\n"
     "  Successful tests: " << successfulTests << "/" << testCount << "\n"
@@ -73,14 +89,14 @@ int main(int t_argc, char** t_pArgv)
   if (!failedTests.empty())
   {
     std::cout << "The following tests have failed:\n";
-    for (auto const& failedTest : failedTests)
+    for (auto& [testName, failureFileName, failureLineNumber ] : failedTests)
     {
-      std::cout << "- '" << std::get<0>(failedTest) << "'\n    File '" << std::get<1>(failedTest) << "', line " << std::get<2>(failedTest) << "\n";
+      std::cout << "- '" << testName << "'\n    File '" << failureFileName << "', line " << failureLineNumber << "\n";
     }
   }
-
   std::cout.flush();
 
+  // @todo We need an RAII system object that takes care of this automatically.
   km::test::unloadAllTestModules();
 
   return (successfulTests < testCount) ? 1 : 0;

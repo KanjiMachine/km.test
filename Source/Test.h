@@ -6,59 +6,95 @@
 
 #pragma once
 
-#include "LogDevice.h"
-
 // KM.Common
 #include <KM/TypeId.h>
 
 // C++
+#include <cstdarg>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace km::test
 {
+class LoggerEntry;
+struct ILogDevice;
+}
+
+namespace km::test
+{
+//! @brief Struct storing the result of a test run.
+struct Result
+{
+  bool             isSuccessful = false;
+  std::string_view failureFileName;
+  int              failureLineNumber = -1;
+
+  explicit operator bool() const { return isSuccessful; }
+};
+
 //! @brief Base class for unit tests.
-class KM_TEST_API Test : public Logger
+class KM_TEST_API Test
 {
 public:
-  Test(ILogDevice* t_pLogDevice = nullptr);
+  struct Private;
+
+public:
+  Test(std::string_view t_workingDir = {}, ILogDevice* t_pLogDevice = nullptr);
   ~Test();
 
   //! @brief Run this test.
-  //! @param t_szTestWorkingDir Path to a directory that tests can use to read/write files. If there are tests that requires some files, then those files should be placed in this directory.
-  //! @param t_szFailureFileName Out parameter that will point to a string with the name of the source file where the test failed.
-  //! @param t_failureLineNumber Out parameter that will contain the source line number where the test failed.
-  //! @return true if the test succeeded, false otherwise. In case of failure, the two output parameters will be filled with details about where the failure occurred.
-  bool Run(char const* t_szTestWorkingDir, char const*& t_szFailureFileName, int& t_failureLineNumber);
-
-  //! @return The path to the working dir that tests can use for reading and writing files.
-  char const* Dir() const;
-
-  //! @brief Mark this test as failed.
-  //! This method is called from Run() to signal to mark the failure of the test.
-  //! Use KM_TEST_FAILED or KM_TEST_REQUIRED instead of calling this method directly, because those macros will supply the correct parameter values.
-  //! @param t_szFileName The source file name where the test failed.
-  //! @param t_lineNumber The source line number where the test failed.
-  void Failure(char const* t_szFileName, int t_lineNumber);
-
-  //! @return true if the test has failed, false otherwise.
-  bool IsFailed() const;
+  //! @return The test's result.
+  Result Run();
 
 protected:
   //! Virtual method re-implemented by concrete test classes. It executes the actual test.
-  virtual void Run() = 0;
+  virtual void Execute() = 0;
 
 private:
-  bool        m_isRunning;
-  bool        m_isSuccessful;
-  std::string m_testWorkingDir;
-  char const* m_szFailureFileName;
-  int         m_failureLineNumber;
+  Private* m_pPrivate;
 };
 
+//! @brief RAII object for indenting log messages during a test.
+class KM_TEST_API LogIndent
+{
+public:
+  explicit LogIndent(std::size_t t_indentLevel = 1);
+  ~LogIndent();
+
+private:
+  std::size_t m_indentLevel;
+};
+
+//! @brief Log a message inside a test.
+//! @return A log entry.
+KM_TEST_API LoggerEntry log();
+
+//! @brief Log a message inside a test.
+//! @param t_szFormatMessage The message as a format string.
+//! @param ... The format arguments.
+KM_TEST_API void log(char const* t_szFormatMessage, ...);
+
+//! @brief Log a message inside a test.
+//! @param t_szFormatMessage The message as a format string.
+//! @param t_formatArgs The format arguments.
+KM_TEST_API void logv(char const* t_szFormatMessage, std::va_list t_formatArgs);
+
+//! @return The path to the working dir that tests can use for reading and writing files.
+KM_TEST_API std::string_view dir();
+
+//! @brief Mark the current test as failed.
+//! Use KM_TEST_FAILED or KM_TEST_REQUIRED instead of calling this method directly, because those macros will supply the correct parameter values.
+//! @param t_szFileName The source file name where the test failed.
+//! @param t_lineNumber The source line number where the test failed.
+KM_TEST_API void failure(std::string_view t_fileName, int t_lineNumber);
+
+//! @return true if the test has failed, false otherwise.
+KM_TEST_API bool isFailed();
+
 //! @brief Test factory function signature.
-using TestFactory = std::shared_ptr<Test>(*)(ILogDevice*);
+using TestFactory = std::shared_ptr<Test>(*)(std::string_view, ILogDevice*);
 
 //! @brief Struct that stores a test definition.
 struct Record
@@ -95,7 +131,7 @@ inline Registration Registration::Create(std::string_view t_testName)
 {
   Record record;
   record.name = t_testName;
-  record.fnFactory = [](ILogDevice* t_pLogDevice) -> std::shared_ptr<Test> { return std::make_shared<TTest>(t_pLogDevice); };
+  record.fnFactory = [](std::string_view t_workingDir, ILogDevice* t_pLogDevice) -> std::shared_ptr<Test> { return std::make_shared<TTest>(t_workingDir, t_pLogDevice); };
 
   return Registration(std::move(record));
 }

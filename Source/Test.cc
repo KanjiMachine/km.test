@@ -7,60 +7,177 @@
 #include "Test.h"
 
 #include "FrameworkPrivate.h"
+#include "LogDevice.h"
 
 namespace km::test
 {
-Test::Test(ILogDevice* t_pLogDevice) :
-  Logger(t_pLogDevice),
-  m_isRunning(false),
-  m_isSuccessful(false),
-  m_testWorkingDir(),
-  m_szFailureFileName(nullptr),
-  m_failureLineNumber(-1)
+struct Test::Private
+{
+  Result           result;
+  Logger           logger;
+  std::string_view workingDir;
+
+  Private(std::string_view t_workingDir, ILogDevice* t_pLogDevice) :
+    result(),
+    logger(t_pLogDevice),
+    workingDir(t_workingDir)
+  {
+  }
+};
+
+namespace detail_Test
+{
+//! @brief RAII class that provides the per-thread active test and a way to switch it.
+class CurrentTest
+{
+public:
+  CurrentTest(Test::Private& t_test) :
+    m_pTest(nullptr)
+  {
+    Test::Private*& pCurrentTest = s_pCurrentTest;
+    if (pCurrentTest == nullptr)
+    {
+      pCurrentTest = &t_test;
+      m_pTest = &t_test;
+    }
+  }
+
+  ~CurrentTest()
+  {
+    if (m_pTest)
+    {
+      Test::Private*& pCurrentTest = s_pCurrentTest;
+      if (pCurrentTest == m_pTest)
+      {
+        pCurrentTest = nullptr;
+      }
+    }
+  }
+
+  explicit operator bool() const { return (m_pTest != nullptr); }
+
+  static Test::Private* Get() { return s_pCurrentTest; }
+
+private:
+  Test::Private* m_pTest;
+
+  //! @brief The test being executed.
+  //! The variable is thread-local in order to allow tests to be parallelized and still refer to the correct test.
+  inline static thread_local Test::Private* s_pCurrentTest = nullptr;
+};
+}
+
+Test::Test(std::string_view t_workingDir, ILogDevice* t_pLogDevice) :
+  m_pPrivate(new Private(t_workingDir, t_pLogDevice))
 {
 }
 
 Test::~Test()
 {
+  delete m_pPrivate;
 }
 
-bool Test::Run(char const* t_szTestWorkingDir, char const*& t_szFailureFileName, int& t_failureLineNumber)
+Result Test::Run()
 {
-  if (m_isRunning)
+  detail_Test::CurrentTest const setCurrentTest(*m_pPrivate);
+  if (!setCurrentTest)
   {
-    return false;
+    // There's already a test running in this thread (it might be this one).
+    return {};
   }
-  m_isRunning = true;
 
-  m_isSuccessful = true;
-  m_testWorkingDir = t_szTestWorkingDir;
-  m_szFailureFileName = nullptr;
-  m_failureLineNumber = -1;
-
-  Run();
-
-  t_szFailureFileName = m_szFailureFileName;
-  t_failureLineNumber = m_failureLineNumber;
-
-  m_isRunning = false;
-  return m_isSuccessful;
+  m_pPrivate->result = {};
+  m_pPrivate->result.isSuccessful = true;
+  Execute();
+  return m_pPrivate->result;
 }
 
-char const* Test::Dir() const
+LogIndent::LogIndent(std::size_t t_indentLevel) :
+  m_indentLevel(0)
 {
-  return m_testWorkingDir.c_str();
+  if (t_indentLevel > 0)
+  {
+    Test::Private* const pCurrentTest = detail_Test::CurrentTest::Get();
+    if (pCurrentTest)
+    {
+      m_indentLevel = t_indentLevel;
+      pCurrentTest->logger.AddIndent(t_indentLevel);
+    }
+  }
 }
 
-void Test::Failure(char const* t_szFileName, int t_lineNumber)
+LogIndent::~LogIndent()
 {
-  m_szFailureFileName = t_szFileName;
-  m_failureLineNumber = t_lineNumber;
-  m_isSuccessful = false;
+  if (m_indentLevel > 0)
+  {
+    Test::Private* const pCurrentTest = detail_Test::CurrentTest::Get();
+    if (pCurrentTest)
+    {
+      pCurrentTest->logger.RemoveIndent(m_indentLevel);
+    }
+  }
 }
 
-bool Test::IsFailed() const
+LoggerEntry log()
 {
-  return !m_isSuccessful;
+  Test::Private* const pCurrentTest = detail_Test::CurrentTest::Get();
+  if (pCurrentTest)
+  {
+    return pCurrentTest->logger.Log();
+  }
+
+  return LoggerEntry(nullptr);
+}
+
+void log(char const* t_szFormatMessage, ...)
+{
+  std::va_list formatArgs;
+  va_start(formatArgs, t_szFormatMessage);
+  logv(t_szFormatMessage, formatArgs);
+  va_end(formatArgs);
+}
+
+void logv(char const* t_szFormatMessage, std::va_list t_formatArgs)
+{
+  Test::Private* const pCurrentTest = detail_Test::CurrentTest::Get();
+  if (pCurrentTest)
+  {
+
+    pCurrentTest->logger.Log()(t_szFormatMessage, t_formatArgs);
+  }
+}
+
+std::string_view dir()
+{
+  Test::Private* const pCurrentTest = detail_Test::CurrentTest::Get();
+  if (pCurrentTest)
+  {
+    return pCurrentTest->workingDir;
+  }
+
+  return {};
+}
+
+void failure(std::string_view t_fileName, int t_lineNumber)
+{
+  Test::Private* const pCurrentTest = detail_Test::CurrentTest::Get();
+  if (pCurrentTest)
+  {
+    pCurrentTest->result.isSuccessful = false;
+    pCurrentTest->result.failureFileName = t_fileName;
+    pCurrentTest->result.failureLineNumber = t_lineNumber;
+  }
+}
+
+bool isFailed()
+{
+  Test::Private* const pCurrentTest = detail_Test::CurrentTest::Get();
+  if (pCurrentTest)
+  {
+    return !pCurrentTest->result.isSuccessful;
+  }
+
+  return false;
 }
 
 Registration::Registration(Record&& t_newRecord) :
