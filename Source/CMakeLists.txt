@@ -32,6 +32,17 @@ if(HAS_WINDOWS_H)
 			"MODULE_LOAD_USE_WINAPI=1"
 	)
 	message(VERBOSE "Using WinApi LoadLibrary()/FreeLibrary() for dynamic linking binary modules.")
+	if(CYGWIN)
+		# Cygwin with WinApi.
+		# WinApi functions expect Windows paths, but Cygwin programs use POSIX paths.
+		# We use the API provided by Cygwin itself to convert Cygwin paths to Windows paths.
+		target_compile_definitions(
+			km_test
+			PRIVATE
+				"MODULE_LOAD_CYGWIN_WITH_WINAPI=1"
+		)
+		message(VERBOSE "Using WinApi with Cygwin (requires Cygwin-to-Windows path conversion).")
+	endif()
 else()
 	check_include_file_cxx("dlfcn.h" HAS_POSIX_DLFCN_H)
 	if (HAS_POSIX_DLFCN_H)

@@ -55,12 +55,26 @@ int main(int t_argc, char** t_pArgv)
 
   // Print which modules have been loaded.
   std::size_t const loadedModulesCount = km::test::getLoadedTestModulesCount();
-  std::cout << "Loaded " << loadedModulesCount << " module" << ((loadedModulesCount != 1) ? "s" : "") << " from the unit tests dir '" << std::filesystem::absolute(kDefaultUnitTestsDir).string() << "':\n";
-  for (std::size_t i = 0; i < loadedModulesCount; ++i)
+  if (loadedModulesCount > 0)
   {
-    // Print the path relative from the unit tests directory.
-    std::filesystem::path const modulePath = std::filesystem::relative(km::test::getLoadedTestModulePath(i), std::filesystem::absolute(kDefaultUnitTestsDir));
-    std::cout << "- " << modulePath.string() << "\n";
+    std::cout << "Loaded " << loadedModulesCount << " module" << ((loadedModulesCount != 1) ? "s" : "") << " from the unit tests dir '" << std::filesystem::absolute(kDefaultUnitTestsDir).string() << "':\n";
+    for (std::size_t i = 0; i < loadedModulesCount; ++i)
+    {
+      // Print the path relative from the unit tests directory.
+      std::filesystem::path const modulePath = std::filesystem::relative(km::test::getLoadedTestModulePath(i), std::filesystem::absolute(kDefaultUnitTestsDir));
+      std::cout << "- " << modulePath.string() << "\n";
+    }
+  }
+  else
+  {
+    std::cout << "No modules loaded from the unit tests dir '" << std::filesystem::absolute(kDefaultUnitTestsDir).string() << "'.\n";
+  }
+
+  // Early out if there's no test to run.
+  if (km::test::getAllTests().empty())
+  {
+    std::cout << "No tests to run. Make sure the test modules have been placed in the unit tests directory, then re-run this program." << std::endl;
+    return 0;
   }
   std::cout << std::endl;
 

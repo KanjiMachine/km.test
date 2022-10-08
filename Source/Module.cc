@@ -12,6 +12,10 @@
 #if MODULE_LOAD_USE_WINAPI
 // WinApi implementation
 # include <Windows.h>
+# if MODULE_LOAD_CYGWIN_WITH_WINAPI
+// Cygwin with WinApi
+#  include <sys/cygwin.h>
+# endif
 #elif MODULE_LOAD_USE_POSIX_DLFCN
 // POSIX implementation
 # include <dlfcn.h>
@@ -75,10 +79,29 @@ private:
 void* load(char const* t_szModuleFilePath)
 {
 #if MODULE_LOAD_USE_WINAPI
+# if MODULE_LOAD_CYGWIN_WITH_WINAPI
+  // Perform conversion from Cygwin path to Windows path, as ::LoadLibraryEx() expects a Windows path.
+  ssize_t const pathLength = ::cygwin_conv_path(CCP_POSIX_TO_WIN_A | CCP_ABSOLUTE, t_szModuleFilePath, nullptr, 0);
+  if (pathLength < 0)
+  {
+    // An error occurred.
+    return nullptr;
+  }
+
+  std::unique_ptr<char[]> const pModuleFileWindowsPath = std::make_unique<char[]>(pathLength);
+  if (::cygwin_conv_path(CCP_POSIX_TO_WIN_A | CCP_ABSOLUTE, t_szModuleFilePath, pModuleFileWindowsPath.get(), pathLength) < 0)
+  {
+    // An error occurred.
+    return nullptr;
+  }
+
+  // Replace t_szModuleFilePath with the converted one.
+  t_szModuleFilePath = pModuleFileWindowsPath.get();
+# endif
   // Disable system error dialogs in case of load failure. We don't know if the file we're trying to load is a valid DLL or not.
   ErrorModeScope const loadLibraryScope(::GetErrorMode() | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
   // HMODULE is just a pointer.
-  return ::LoadLibraryEx(t_szModuleFilePath, NULL, LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32 | LOAD_LIBRARY_SEARCH_USER_DIRS);
+  return ::LoadLibraryExA(t_szModuleFilePath, NULL, LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32 | LOAD_LIBRARY_SEARCH_USER_DIRS);
 #elif MODULE_LOAD_USE_POSIX_DLFCN
   void* const pHandle = ::dlopen(t_szModuleFilePath, RTLD_LAZY);
   // Clear errors.
