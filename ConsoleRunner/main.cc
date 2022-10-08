@@ -53,27 +53,18 @@ int main(int t_argc, char** t_pArgv)
   // Run all the tests.
   ConsoleLogDevice logDevice;
   std::vector<std::tuple<std::string_view, std::string_view, int>> failedTests;
-  for (auto& [ testName, fnTestFactory ] : km::test::getAllTests())
+  for (auto& [ testName, fnRunTest ] : km::test::getAllTests())
   {
-    std::shared_ptr<km::test::Test> const pTest = fnTestFactory(currentPath, &logDevice);
-    if (pTest)
+    std::cout << "Running test '" << testName << "'..." << std::endl;
+    km::test::Result const testResult = fnRunTest(currentPath, &logDevice);
+    if (testResult)
     {
-      std::cout << "Running test '" << testName << "'..." << std::endl;
-      km::test::Result const testResult = pTest->Run();
-      if (testResult)
-      {
-        std::cout << "Test '" << testName << "' SUCCEEDED.\n";
-      }
-      else
-      {
-        failedTests.emplace_back(testName, testResult.failureFileName, testResult.failureLineNumber);
-        std::cout << "Test '" << testName << "' FAILED at file '" << testResult.failureFileName << "', line " << testResult.failureLineNumber << ".\n";
-      }
+      std::cout << "Test '" << testName << "' SUCCEEDED.\n";
     }
     else
     {
-      failedTests.emplace_back(testName, "<test did not start>"sv, -1);
-      std::cout << "Test '" << testName << "' could not be started. Skipped.\n";
+      failedTests.emplace_back(testName, testResult.failureFileName, testResult.failureLineNumber);
+      std::cout << "Test '" << testName << "' FAILED at file '" << testResult.failureFileName << "', line " << testResult.failureLineNumber << ".\n";
     }
 
     std::cout << std::endl;
@@ -89,7 +80,7 @@ int main(int t_argc, char** t_pArgv)
   if (!failedTests.empty())
   {
     std::cout << "The following tests have failed:\n";
-    for (auto& [testName, failureFileName, failureLineNumber ] : failedTests)
+    for (auto& [ testName, failureFileName, failureLineNumber ] : failedTests)
     {
       std::cout << "- '" << testName << "'\n    File '" << failureFileName << "', line " << failureLineNumber << "\n";
     }

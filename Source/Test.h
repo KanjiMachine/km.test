@@ -50,18 +50,18 @@ private:
   Private* m_pPrivate;
 };
 
-//! @brief Test factory function signature.
-using TestFactory = std::shared_ptr<Test>(*)(std::string_view, ILogDevice*);
-
 //! @brief Struct that stores a test definition.
 struct Record
 {
+  //! @brief Signature of the run test function.
+  using RunTest = Result(*)(std::string_view, ILogDevice*);
+
   //! @brief The name of the test.
   //! Tests must have an unique name.
   //! Empty names are not allowed.
   //! The character '/' allows to organize tests into categories and reduce the risk of colliding names.
   std::string name;
-  //! @brief Function that creates instances of the test class.
-  TestFactory fnFactory;
+  //! @brief Function that executes the test.
+  RunTest fnRun;
 };
 }
