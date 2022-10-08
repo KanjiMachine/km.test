@@ -13,6 +13,7 @@
 #include <KM/Span.h>
 
 // C++
+#include <cstddef>
 #include <string_view>
 
 namespace km::test
@@ -40,6 +41,14 @@ inline int loadTestModules(std::string_view t_modulesDirectoryPath, IModuleLoade
 //! @brief Unload all the test modules loaded dynamically via loadTestModules().
 //! This method can be used to free the resources associated to test modules when they're not necessary anymore.
 KM_TEST_API void unloadAllTestModules();
+
+//! @return The amount of test modules currently loaded.
+KM_TEST_API std::size_t getLoadedTestModulesCount() noexcept;
+
+//! @brief Get the full path of a loaded test module.
+//! @param t_index The index of the test module.
+//! @return The full path of the loaded test module at t_index on success; an empty string otherwise.
+KM_TEST_API std::string_view getLoadedTestModulePath(std::size_t t_index) noexcept;
 
 //! @brief Interface for controlling what modules will be loaded by loadTestModules().
 struct IModuleLoaderPolicy

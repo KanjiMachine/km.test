@@ -46,9 +46,22 @@ int main(int t_argc, char** t_pArgv)
   }
 
   // Load all the tests available in the default sub-directory.
-  int const loadedModulesCount = km::test::loadTestModules(kDefaultUnitTestsDir, km::test::module_loader_policies::LoadAll{});
-  std::cout << "Loaded " << loadedModulesCount << " modules from the unit tests dir '" << std::filesystem::absolute(kDefaultUnitTestsDir) << "'.\n\n";
-  std::cout.flush();
+  if (km::test::loadTestModules(kDefaultUnitTestsDir, km::test::module_loader_policies::LoadAll{}) < 0)
+  {
+    std::cout << "Failed to load test modules from the unit tests dir '" << std::filesystem::absolute(kDefaultUnitTestsDir).string() << "'." << std::endl;
+    return 0;
+  }
+
+  // Print which modules have been loaded.
+  std::size_t const loadedModulesCount = km::test::getLoadedTestModulesCount();
+  std::cout << "Loaded " << loadedModulesCount << " module" << ((loadedModulesCount != 1) ? "s" : "") << " from the unit tests dir '" << std::filesystem::absolute(kDefaultUnitTestsDir).string() << "':\n";
+  for (std::size_t i = 0; i < loadedModulesCount; ++i)
+  {
+    // Print the path relative from the unit tests directory.
+    std::filesystem::path const modulePath = std::filesystem::relative(km::test::getLoadedTestModulePath(i), std::filesystem::absolute(kDefaultUnitTestsDir));
+    std::cout << "- " << modulePath.string() << "\n";
+  }
+  std::cout << std::endl;
 
   // Run all the tests.
   ConsoleLogDevice logDevice;

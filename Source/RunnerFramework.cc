@@ -114,4 +114,20 @@ void unloadAllTestModules()
   // Destroying a Module object automatically unloads it.
   detail::getLoadedModules().clear();
 }
+
+std::size_t getLoadedTestModulesCount() noexcept
+{
+  return detail::getLoadedModules().size();
+}
+
+std::string_view getLoadedTestModulePath(std::size_t t_index) noexcept
+{
+  std::vector<Module> const& modules = detail::getLoadedModules();
+  if (t_index < modules.size())
+  {
+    return modules[t_index].GetPath();
+  }
+
+  return {};
+}
 }
