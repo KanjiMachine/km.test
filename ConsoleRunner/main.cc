@@ -8,6 +8,7 @@
 #include <KM/Test/RunnerFramework.h>
 
 // C++
+#include <chrono>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
@@ -64,20 +65,25 @@ int main(int t_argc, char** t_pArgv)
   std::cout << std::endl;
 
   // Run all the tests.
+  std::uint_least64_t totalTestDurationNs{ 0 };
   ConsoleLogDevice logDevice;
   std::vector<std::tuple<std::string_view, std::string_view, int>> failedTests;
   for (auto& [ testName, fnRunTest ] : km::test::getAllTests())
   {
     std::cout << "Running test '" << testName << "'..." << std::endl;
     km::test::Result const testResult = fnRunTest(currentPath, &logDevice);
+
+    totalTestDurationNs += testResult.durationNs;
+    auto const durationMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::nanoseconds(testResult.durationNs)).count();
+
     if (testResult)
     {
-      std::cout << "Test '" << testName << "' SUCCEEDED.\n";
+      std::cout << "Test '" << testName << "' SUCCEEDED after " << durationMs << "ms.\n";
     }
     else
     {
       failedTests.emplace_back(testName, testResult.failureFileName, testResult.failureLineNumber);
-      std::cout << "Test '" << testName << "' FAILED at file '" << testResult.failureFileName << "', line " << testResult.failureLineNumber << ".\n";
+      std::cout << "Test '" << testName << "' FAILED after " << durationMs << "ms at file '" << testResult.failureFileName << "', line " << testResult.failureLineNumber << ".\n";
     }
 
     std::cout << std::endl;
@@ -86,10 +92,12 @@ int main(int t_argc, char** t_pArgv)
   // Print some stats.
   std::size_t const testCount = km::test::getAllTests().size();
   std::size_t const successfulTests = testCount - failedTests.size();
+  auto const totalTestDurationMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::nanoseconds(totalTestDurationNs)).count();
   float const successRate = ((testCount > 0) ? (float(successfulTests) / float(testCount)) : 1.f) * 100.f;
   std::cout << "All tests have been run. Here are some stats:\n"
     "  Successful tests: " << successfulTests << "/" << testCount << "\n"
-    "  Success rate: " << std::setprecision(2) << std::fixed << successRate << "%\n";
+    "  Success rate: " << std::setprecision(2) << std::fixed << successRate << "%\n"
+    "  Total time: " << totalTestDurationMs << "ms\n";
   if (!failedTests.empty())
   {
     std::cout << "The following tests have failed:\n";

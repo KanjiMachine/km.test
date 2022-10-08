@@ -7,6 +7,7 @@
 #pragma once
 
 // C++
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -21,9 +22,14 @@ namespace km::test
 //! @brief Struct storing the result of a test run.
 struct Result
 {
-  bool             isSuccessful = false;
+  //! @brief Whether the test was successful or not.
+  bool isSuccessful = false;
+  //! @brief In case of failure, it contains the name of the file where the test failed; otherwise its value is unspecified.
   std::string_view failureFileName;
-  int              failureLineNumber = -1;
+  //! @brief In case of failure, it contains the line number of the file where the test failed; otherwise its value is unspecified.
+  int failureLineNumber = -1;
+  //! @brief The amount of time that the test took to complete the execution, in nanoseconds.
+  std::uint_least64_t durationNs = 0;
 
   explicit operator bool() const { return isSuccessful; }
 };
