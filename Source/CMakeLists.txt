@@ -69,8 +69,8 @@ km_target_sources(
 	INCLUDE_PREFIX "KM/Test"
 	"FrameworkPrivate.cc"
 	"FrameworkPrivate.h"
-	"LogDevice.cc"
-	"LogDevice.h" PUBLIC_HEADER
+	"Logger.cc"
+	"Logger.h" PUBLIC_HEADER
 	"Module.cc"
 	"Module.h"
 	"RunnerFramework.cc"

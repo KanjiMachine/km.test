@@ -7,7 +7,7 @@
 #include "Test.h"
 
 #include "FrameworkPrivate.h"
-#include "LogDevice.h"
+#include "Logger.h"
 
 namespace km::test
 {

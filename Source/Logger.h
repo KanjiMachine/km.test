@@ -1,5 +1,5 @@
 //!
-//! @file   LogDevice.h
+//! @file   Logger.h
 //! @author KanjiMachine
 //! @brief  Logging abstraction for unit tests.
 //!

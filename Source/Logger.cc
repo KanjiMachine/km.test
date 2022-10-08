@@ -1,10 +1,10 @@
 //!
-//! @file   LogDevice.cc
+//! @file   Logger.cc
 //! @author KanjiMachine
 //! @brief  Logging abstraction for unit tests.
 //!
 
-#include "LogDevice.h"
+#include "Logger.h"
 
 // C++
 #include <cstdio>
