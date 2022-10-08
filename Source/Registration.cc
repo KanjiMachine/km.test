@@ -9,6 +9,7 @@
 #include "FrameworkPrivate.h"
 
 // C++
+#include <algorithm>
 #include <vector>
 
 namespace km::test

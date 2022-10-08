@@ -4,8 +4,6 @@
 //! @brief  Unit test framework utilities (private header).
 //!
 
-#pragma once
-
 #include "FrameworkPrivate.h"
 
 namespace km::test::detail

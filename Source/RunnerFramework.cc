@@ -13,6 +13,7 @@
 #include <KM/SpanUtils.h>
 
 // C++
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <utility>

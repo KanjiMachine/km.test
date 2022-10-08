@@ -7,6 +7,7 @@
 #pragma once
 
 // C++
+#include <string>
 #include <string_view>
 
 namespace km::test
