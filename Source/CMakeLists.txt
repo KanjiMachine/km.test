@@ -32,7 +32,7 @@ if(HAS_WINDOWS_H)
 			"MODULE_LOAD_USE_WINAPI=1"
 	)
 	message(VERBOSE "Using WinApi LoadLibrary()/FreeLibrary() for dynamic linking binary modules.")
-	if(CYGWIN)
+	if(CMAKE_SYSTEM_NAME STREQUAL "CYGWIN")
 		# Cygwin with WinApi.
 		# WinApi functions expect Windows paths, but Cygwin programs use POSIX paths.
 		# We use the API provided by Cygwin itself to convert Cygwin paths to Windows paths.
