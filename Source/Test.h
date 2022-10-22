@@ -60,7 +60,7 @@ private:
 struct Record
 {
   //! @brief Signature of the run test function.
-  using RunTest = Result(*)(std::string_view, ILogDevice*);
+  using FnRunTest = Result(*)(std::string_view, ILogDevice*);
 
   //! @brief The name of the test.
   //! Tests must have an unique name.
@@ -68,6 +68,6 @@ struct Record
   //! The character '/' allows to organize tests into categories and reduce the risk of colliding names.
   std::string name;
   //! @brief Function that executes the test.
-  RunTest fnRun;
+  FnRunTest fnRun;
 };
 }
