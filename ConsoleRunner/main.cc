@@ -5,7 +5,6 @@
 //!
 
 // KM.Common
-#include <KM/CommandLine/Option.h>
 #include <KM/CommandLine/Parser.h>
 
 // KM.Test
@@ -54,30 +53,48 @@ struct CommandLineOptions
 };
 }
 
-int main(int t_argc, char** t_pArgv)
+int main(int t_argc, char** t_argv)
 {
   using namespace std::string_view_literals;
 
-  auto options = std::make_optional<CommandLineOptions>();
+  CommandLineOptions options{};
   if (t_argc > 0)
   {
-    km::command_line::Parser<CommandLineOptions> parser(std::cerr);
+    km::command_line::Parser<CommandLineOptions> parser(t_argv[0], std::cerr);
+
+    parser.SetProgramTitle("KM.Test Console Runner"sv);
+    parser.SetProgramDescription(
+      "Utility program that loads unit tests from test modules and executes them.\n"
+      "The execution can be customized through options."sv);
+
+    parser.AddHelpOption();
+    parser.SetHelpOutputStream(std::cout);
 
     parser.AddOptionalFlag(&CommandLineOptions::shuffle)
+      .WithDescription("Execute the unit tests in a random order."sv)
       .WithShortOption('s')
       .WithLongOption("shuffle"sv);
 
-    parser.AddOptionalArgument(&CommandLineOptions::unitTestsDir)
+    parser.AddOptionalArgument(&CommandLineOptions::unitTestsDir, "directory"sv)
+      .WithDescription("Override the directory where unit test modules will be loaded from."sv)
       .WithShortOption('d')
       .WithLongOption("dir"sv);
 
-    parser.AddOptionalArgument(&CommandLineOptions::workingDir)
+    parser.AddOptionalArgument(&CommandLineOptions::workingDir, "directory"sv)
+      .WithDescription("Override the working directory for unit tests."sv)
       .WithShortOption('w')
       .WithLongOption("working-dir"sv);
 
-    options = parser.Parse(t_pArgv + 1);
-    if (!options.has_value())
+    switch (parser.Parse(options, t_argv + 1))
     {
+    case km::command_line::EParseResult::Success:
+      break;
+
+    case km::command_line::EParseResult::Help:
+      // Stop here.
+      return EXIT_SUCCESS;
+
+    default:
       return EXIT_FAILURE;
     }
   }
@@ -85,7 +102,7 @@ int main(int t_argc, char** t_pArgv)
   std::error_code error;
 
   // Determine the working directory for unit tests.
-  std::string const workingDir = std::filesystem::absolute(options.value().workingDir, error).string();
+  std::string const workingDir = std::filesystem::absolute(options.workingDir, error).string();
   if (error)
   {
     std::cerr << "Error: Failed to determine the working directory for unit tests.";
@@ -93,7 +110,7 @@ int main(int t_argc, char** t_pArgv)
   }
 
   // Determine the directory from which unit test modules will be loaded.
-  std::string const unitTestsDir = std::filesystem::absolute(options.value().unitTestsDir, error).string();
+  std::string const unitTestsDir = std::filesystem::absolute(options.unitTestsDir, error).string();
   if (error)
   {
     std::cerr << "Error: Failed to determine the unit test modules directory.";
@@ -133,7 +150,7 @@ int main(int t_argc, char** t_pArgv)
   }
 
   std::vector<std::reference_wrapper<km::test::Record const>> tests(testsSpan.cbegin(), testsSpan.cend());
-  if (options.value().shuffle)
+  if (options.shuffle)
   {
     // Shuffle the tests to randomize the execution order.
     std::cout << "Shuffling the tests..." << std::endl;
