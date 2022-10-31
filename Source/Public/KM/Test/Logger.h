@@ -1,5 +1,5 @@
 //!
-//! @file   Logger.h
+//! @file   KM/Test/Logger.h
 //! @author KanjiMachine
 //! @brief  Object that sends log messages to a log device.
 //!

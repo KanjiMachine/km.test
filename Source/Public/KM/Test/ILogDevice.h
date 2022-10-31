@@ -1,5 +1,5 @@
 //!
-//! @file   ILogDevice.h
+//! @file   KM/Test/ILogDevice.h
 //! @author KanjiMachine
 //! @brief  Interface for log devices.
 //!

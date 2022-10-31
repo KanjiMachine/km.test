@@ -1,5 +1,5 @@
 //!
-//! @file   RunnerFramework.h
+//! @file   KM/Test/RunnerFramework.h
 //! @author KanjiMachine
 //! @brief  Unit test runner framework.
 //!

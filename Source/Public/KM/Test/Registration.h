@@ -1,5 +1,5 @@
 //!
-//! @file   Registration.h
+//! @file   KM/Test/Registration.h
 //! @author KanjiMachine
 //! @brief  Test registration utility.
 //!

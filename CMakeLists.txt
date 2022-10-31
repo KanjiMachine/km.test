@@ -1,5 +1,5 @@
-# CMake command install(RUNTIME_DEPENDENCY_SET) requires at least version 3.21.
-cmake_minimum_required(VERSION 3.21)
+# FILE_SET requires at least version 3.23.
+cmake_minimum_required(VERSION 3.23)
 
 # Enable grouping projects into folders. It also groups CMake targets together.
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
@@ -11,10 +11,6 @@ project(
 	LANGUAGES CXX
 )
 
-# Sensible defaults for the CMAKE_INSTALL_* variables used in the install() command.
-include(GNUInstallDirs)
-
-# Some useful functions.
 include("CMake/Common.cmake")
 
 set(CMAKE_CXX_STANDARD 17)
@@ -41,14 +37,15 @@ set_target_properties(
 	km_test_cmake_scripts PROPERTIES
 	PROJECT_LABEL "CMake scripts"
 )
-km_target_sources(
+target_sources(
 	km_test_cmake_scripts
+	PRIVATE
 	"CMake/Common.cmake"
-	"CMake/${PROJECT_NAME}-config.cmake.in"
+	"CMake/PackageConfig.cmake"
 )
 
-# Add the Source subdirectory.
 add_subdirectory("Source")
-
-# Add the ConsoleRunner subdirectory.
 add_subdirectory("ConsoleRunner")
+
+# Configure the package config file.
+km_generate_package_config()

@@ -1,5 +1,5 @@
 //!
-//! @file   Logger.inl
+//! @file   KM/Test/Logger.inl
 //! @author KanjiMachine
 //! @brief  Object that sends log messages to a log device.
 //!

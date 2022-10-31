@@ -1,5 +1,5 @@
 //!
-//! @file   Test.h
+//! @file   KM/Test/Test.h
 //! @author KanjiMachine
 //! @brief  Base class for unit tests.
 //!

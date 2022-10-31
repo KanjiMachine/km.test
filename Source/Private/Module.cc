@@ -57,6 +57,8 @@ Module& Module::operator=(Module&& t_other) noexcept
 namespace detail_Module
 {
 #if MODULE_LOAD_USE_WINAPI
+namespace
+{
 //! @brief Helper class that wraps calls to SetErrorMode in a RAII fashion.
 class ErrorModeScope
 {
@@ -74,6 +76,7 @@ public:
 private:
   UINT m_previousErrorMode;
 };
+}
 #endif
 
 void* load(char const* t_szModuleFilePath)

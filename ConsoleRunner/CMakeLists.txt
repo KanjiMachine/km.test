@@ -1,14 +1,6 @@
-km_find_package(
-	KM.Common
-	REQUIRED
-)
+km_find_package(KM.Common REQUIRED)
 
 add_executable(km_test_console_runner)
-
-add_dependencies(
-	km_test_console_runner
-	km_test_cmake_scripts
-)
 
 set_target_properties(
 	km_test_console_runner PROPERTIES
@@ -17,7 +9,11 @@ set_target_properties(
 )
 
 # Make project headers accessible by specifying their path from the source directory.
-target_include_directories(km_test_console_runner PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(
+	km_test_console_runner
+	PRIVATE
+		"Private"
+)
 
 target_link_libraries(
 	km_test_console_runner
@@ -26,11 +22,32 @@ target_link_libraries(
 		km_test
 )
 
-km_target_sources(
-	km_test_console_runner
+# Private sources.
+set(
+	PRIVATE_SOURCES
 	"main.cc"
+)
+list(TRANSFORM PRIVATE_SOURCES PREPEND "Private/")
+
+target_sources(
+	km_test_console_runner
+
+	PRIVATE
+	${PRIVATE_SOURCES}
+)
+
+# Create IDE filters for source files, based on their path.
+source_group(
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/Private"
+	PREFIX "Private sources"
+	FILES ${PRIVATE_SOURCES}
 )
 
 # Provide a public alias that can be used to reference this target.
 # We do this because the target is not exported with an export file.
-add_executable("${KM_EXPORT_NAMESPACE}Test.ConsoleRunner" ALIAS km_test_console_runner)
+add_executable("${KM_EXPORT_NAMESPACE}Test::ConsoleRunner" ALIAS km_test_console_runner)
+
+add_dependencies(
+	km_test_console_runner
+	km_test_cmake_scripts
+)

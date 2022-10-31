@@ -1,18 +1,8 @@
-km_find_package(
-	KM.Common
-	REQUIRED
-)
-
-include(CheckIncludeFileCXX)
+km_find_package(KM.Common REQUIRED)
 
 add_library(km_test)
 
-add_dependencies(
-	km_test
-	km_test_cmake_scripts
-)
-
-km_define_export_macro(km_test KM_TEST_API)
+km_define_api_macro(km_test KM_TEST_API)
 
 set_target_properties(
 	km_test PROPERTIES
@@ -21,7 +11,25 @@ set_target_properties(
 	EXPORT_NAME "Test"
 )
 
+# Make public headers accessible internally without the public prefix.
+target_include_directories(
+	km_test
+	INTERFACE
+		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Public>"
+		"$<INSTALL_INTERFACE:Public>"
+	PRIVATE
+		"Public/KM/Test"
+		"Private"
+)
+
+target_link_libraries(
+	km_test
+	PUBLIC
+		KM::Common
+)
+
 # Determine how we're going to (un)load binary test modules at runtime.
+include(CheckIncludeFileCXX)
 check_include_file_cxx("Windows.h" HAS_WINDOWS_H)
 if(HAS_WINDOWS_H)
 	# The system has Windows headers available.
@@ -66,47 +74,63 @@ else()
 	endif()
 endif()
 
-# Make project headers accessible by specifying their path from the source directory.
-target_include_directories(km_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-
-target_link_libraries(
-	km_test
-	PUBLIC
-		KM::Common
+# Public sources.
+set(
+	PUBLIC_SOURCES
+	"ILogDevice.h"
+	"Logger.h"
+	"Logger.inl"
+	"Registration.h"
+	"Registration.inl"
+	"RunnerFramework.h"
+	"Test.h"
+	"TestFramework.h"
+	"TestFramework.inl"
 )
+list(TRANSFORM PUBLIC_SOURCES PREPEND "Public/KM/Test/")
 
-km_target_sources(
-	km_test
-	INCLUDE_PREFIX "KM/Test"
+set(
+	PRIVATE_SOURCES
 	"FrameworkPrivate.cc"
 	"FrameworkPrivate.h"
-	"ILogDevice.h" PUBLIC_HEADER
 	"Logger.cc"
-	"Logger.h" PUBLIC_HEADER
-	"Logger.inl" PUBLIC_HEADER
 	"Module.cc"
 	"Module.h"
 	"Registration.cc"
-	"Registration.h" PUBLIC_HEADER
-	"Registration.inl" PUBLIC_HEADER
 	"RunnerFramework.cc"
-	"RunnerFramework.h" PUBLIC_HEADER
 	"Test.cc"
-	"Test.h" PUBLIC_HEADER
 	"TestFramework.cc"
-	"TestFramework.h" PUBLIC_HEADER
-	"TestFramework.inl" PUBLIC_HEADER
 	"TestPrivate.cc"
 	"TestPrivate.h"
 )
+list(TRANSFORM PRIVATE_SOURCES PREPEND "Private/")
 
-# We don't have a per-target export file, as KM.Test installs only one target.
-km_install_target(km_test NO_EXPORT)
+target_sources(
+	km_test
 
-# This is the only component of this project, so the main export file is be the component export file.
-install(
-	EXPORT "${PROJECT_NAME}.Test"
-	DESTINATION "${KM_CMAKE_INSTALL_PREFIX}"
-	NAMESPACE "${KM_EXPORT_NAMESPACE}"
-	FILE "${PROJECT_NAME}-config.cmake"
+	PUBLIC FILE_SET HEADERS
+	BASE_DIRS "Public"
+	FILES ${PUBLIC_SOURCES}
+
+	PRIVATE
+	${PRIVATE_SOURCES}
+)
+
+# Create IDE filters for source files, based on their path.
+source_group(
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/Public/KM/Test"
+	PREFIX "Public sources"
+	FILES ${PUBLIC_SOURCES}
+)
+source_group(
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/Private"
+	PREFIX "Private sources"
+	FILES ${PRIVATE_SOURCES}
+)
+
+km_install_target(km_test)
+
+add_dependencies(
+	km_test
+	km_test_cmake_scripts
 )

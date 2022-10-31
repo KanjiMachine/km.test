@@ -1,5 +1,5 @@
 //!
-//! @file   Registration.inl
+//! @file   KM/Test/Registration.inl
 //! @author KanjiMachine
 //! @brief  Test registration utility.
 //!

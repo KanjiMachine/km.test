@@ -1,5 +1,5 @@
 //!
-//! @file   TestFramework.inl
+//! @file   KM/Test/TestFramework.inl
 //! @author KanjiMachine
 //! @brief  Unit tests test framework.
 //!
