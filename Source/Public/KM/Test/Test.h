@@ -24,10 +24,15 @@ struct Result
 {
   //! @brief Whether the test was successful or not.
   bool isSuccessful = false;
+  //! @brief In case of failure, whether the test failed with an unhandled exception or not.
+  bool failedWithException = false;
   //! @brief In case of failure, it contains the name of the file where the test failed; otherwise its value is unspecified.
   std::string_view failureFileName;
   //! @brief In case of failure, it contains the line number of the file where the test failed; otherwise its value is unspecified.
   int failureLineNumber = -1;
+  //! @brief In case of failure with unhandled exception, it contains the message embedded in the exception object.
+  //! The message is provided only if the exception is based on std::exception.
+  std::string exceptionMessage;
   //! @brief The amount of time that the test took to complete the execution, in nanoseconds.
   std::uint_least64_t durationNs = 0;
 
@@ -46,7 +51,7 @@ public:
 
   //! @brief Run this test.
   //! @return The test's result.
-  Result Run();
+  Result Run() noexcept;
 
 protected:
   //! Virtual method re-implemented by concrete test classes. It executes the actual test.

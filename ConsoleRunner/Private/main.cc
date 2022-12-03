@@ -162,7 +162,7 @@ int main(int t_argc, char** t_argv)
   // Run all the tests.
   std::uint_least64_t totalTestDurationNs{ 0 };
   ConsoleLogDevice logDevice;
-  std::vector<std::tuple<std::string_view, std::string_view, int>> failedTests;
+  std::vector<std::pair<std::string_view, km::test::Result>> failedTests;
   for (km::test::Record const& record : tests)
   {
     std::cout << "Running test '" << record.name << "'..." << std::endl;
@@ -177,8 +177,37 @@ int main(int t_argc, char** t_argv)
     }
     else
     {
-      failedTests.emplace_back(record.name, testResult.failureFileName, testResult.failureLineNumber);
-      std::cout << "Test '" << record.name << "' FAILED after " << durationMs << "ms at file '" << testResult.failureFileName << "', line " << testResult.failureLineNumber << ".\n";
+      failedTests.emplace_back(record.name, testResult);
+      std::cout << "Test '" << record.name << "' FAILED after " << durationMs << "ms at file ";
+      if (testResult.failureFileName.empty())
+      {
+        std::cout << "<unknown>";
+      }
+      else
+      {
+        std::cout << "'" << testResult.failureFileName << "'";
+      }
+      std::cout << ", line ";
+      if (testResult.failureLineNumber < 0)
+      {
+        std::cout << "<unknown>";
+      }
+      else
+      {
+        std::cout << testResult.failureLineNumber;
+      }
+      if (testResult.failedWithException)
+      {
+        if (testResult.exceptionMessage.empty())
+        {
+          std::cout << ", with an unknown exception";
+        }
+        else
+        {
+          std::cout << ", with exception: '" << testResult.exceptionMessage << "'";
+        }
+      }
+      std::cout << ".\n";
     }
 
     std::cout << std::endl;
@@ -196,9 +225,38 @@ int main(int t_argc, char** t_argv)
   if (!failedTests.empty())
   {
     std::cout << "The following tests have failed:\n";
-    for (auto& [ testName, failureFileName, failureLineNumber ] : failedTests)
+    for (auto& [ testName, testResult ] : failedTests)
     {
-      std::cout << "- '" << testName << "'\n    File '" << failureFileName << "', line " << failureLineNumber << "\n";
+      std::cout << "- '" << testName << "'\n    File ";
+      if (testResult.failureFileName.empty())
+      {
+        std::cout << "<unknown>";
+      }
+      else
+      {
+        std::cout << "'" << testResult.failureFileName << "'";
+      }
+      std::cout << ", line ";
+      if (testResult.failureLineNumber < 0)
+      {
+        std::cout << "<unknown>";
+      }
+      else
+      {
+        std::cout << testResult.failureLineNumber;
+      }
+      std::cout << "\n";
+      if (testResult.failedWithException)
+      {
+        if (testResult.exceptionMessage.empty())
+        {
+          std::cout << "      with an unknown exception\n";
+        }
+        else
+        {
+          std::cout << "      with exception '" << testResult.exceptionMessage << "'\n";
+        }
+      }
     }
   }
   std::cout.flush();
