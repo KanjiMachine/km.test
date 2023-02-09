@@ -1,4 +1,4 @@
-km_find_package(KM.Common REQUIRED)
+find_package(KM.Common REQUIRED)
 
 add_library(km_test)
 
@@ -7,19 +7,22 @@ km_define_api_macro(km_test KM_TEST_API)
 set_target_properties(
 	km_test PROPERTIES
 	PROJECT_LABEL "Test"
+	FOLDER "KM"
 	OUTPUT_NAME "KM.Test"
 	EXPORT_NAME "Test"
 )
 
 # Make public headers accessible internally without the public prefix.
+set(PUBLIC_PREFIX "Public/KM/Test")
+set(PRIVATE_PREFIX "Private")
 target_include_directories(
 	km_test
 	INTERFACE
 		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Public>"
 		"$<INSTALL_INTERFACE:Public>"
 	PRIVATE
-		"Public/KM/Test"
-		"Private"
+		"${PUBLIC_PREFIX}"
+		"${PRIVATE_PREFIX}"
 )
 
 target_link_libraries(
@@ -87,7 +90,7 @@ set(
 	"TestFramework.h"
 	"TestFramework.inl"
 )
-list(TRANSFORM PUBLIC_SOURCES PREPEND "Public/KM/Test/")
+list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 
 set(
 	PRIVATE_SOURCES
@@ -103,7 +106,7 @@ set(
 	"TestPrivate.cc"
 	"TestPrivate.h"
 )
-list(TRANSFORM PRIVATE_SOURCES PREPEND "Private/")
+list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
 target_sources(
 	km_test
@@ -118,12 +121,12 @@ target_sources(
 
 # Create IDE filters for source files, based on their path.
 source_group(
-	TREE "${CMAKE_CURRENT_SOURCE_DIR}/Public/KM/Test"
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/${PUBLIC_PREFIX}"
 	PREFIX "Public sources"
 	FILES ${PUBLIC_SOURCES}
 )
 source_group(
-	TREE "${CMAKE_CURRENT_SOURCE_DIR}/Private"
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/${PRIVATE_PREFIX}"
 	PREFIX "Private sources"
 	FILES ${PRIVATE_SOURCES}
 )
@@ -132,5 +135,5 @@ km_install_target(km_test)
 
 add_dependencies(
 	km_test
-	km_test_cmake_scripts
+	km_cmake
 )

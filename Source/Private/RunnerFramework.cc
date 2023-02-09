@@ -101,7 +101,7 @@ int loadTestModulesInternal(std::filesystem::path const& t_modulesPath, std::fil
 
 Span<Record const> getAllTests()
 {
-  return ToSpan(detail::getTests());
+  return toSpan(detail::getTests());
 }
 
 int loadTestModules(std::string_view t_modulesDirectoryPath, IModuleLoaderPolicy& t_policy)
