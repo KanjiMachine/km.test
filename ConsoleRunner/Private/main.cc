@@ -6,6 +6,7 @@
 
 // KM.Common
 #include <KM/CommandLine/Parser.h>
+#include <KM/StringViewUtils.h>
 
 // KM.Test
 #include <KM/Test/RunnerFramework.h>
@@ -19,12 +20,13 @@
 #include <iostream>
 #include <random>
 #include <string>
-#include <string_view>
 #include <tuple>
 #include <vector>
 
 namespace
 {
+using namespace km::literals;
+
 //! @brief Simple log device that outputs the log messages into the console.
 class ConsoleLogDevice : public km::test::ILogDevice
 {
@@ -37,9 +39,9 @@ class ConsoleLogDevice : public km::test::ILogDevice
 };
 
 //! @brief Default directory where unit test modules will be searched.
-constexpr std::string_view kDefaultUnitTestsDir{ "./UnitTests" };
+constexpr km::ConstStringView kDefaultUnitTestsDir = "UnitTests"_sv;
 //! @brief Default working directory for unit tests.
-constexpr std::string_view kDefaultWorkingDir{ "." };
+constexpr km::ConstStringView kDefaultWorkingDir = "."_sv;
 
 //! @brief Parsed command line options.
 struct CommandLineOptions
@@ -47,43 +49,48 @@ struct CommandLineOptions
   //! @brief If true, then tests will be shuffled and executed in random order.
   bool shuffle = false;
   //! @brief Path to the directory that contains the unit test modules to load.
-  std::string_view unitTestsDir = kDefaultUnitTestsDir;
+  km::ConstStringView unitTestsDir = kDefaultUnitTestsDir;
   //! @brief Path to the working directory for unit tests.
-  std::string_view workingDir = kDefaultWorkingDir;
+  km::ConstStringView workingDir = kDefaultWorkingDir;
 };
+}
+
+std::filesystem::path toPath(km::ConstStringView t_string)
+{
+  return std::string{ t_string.GetBeginIterator(), t_string.GetEndIterator() };
 }
 
 int main(int t_argc, char** t_argv)
 {
-  using namespace std::string_view_literals;
+  using namespace km::literals;
 
   CommandLineOptions options{};
   if (t_argc > 0)
   {
-    km::command_line::Parser<CommandLineOptions> parser(t_argv[0], std::cerr);
+    km::command_line::Parser<CommandLineOptions> parser(km::toStringView(t_argv[0]), std::cerr);
 
-    parser.SetProgramTitle("KM.Test Console Runner"sv);
+    parser.SetProgramTitle("KM.Test Console Runner"_sv);
     parser.SetProgramDescription(
       "Utility program that loads unit tests from test modules and executes them.\n"
-      "The execution can be customized through options."sv);
+      "The execution can be customized through options."_sv);
 
     parser.AddHelpOption();
     parser.SetHelpOutputStream(std::cout);
 
     parser.AddOptionalFlag(&CommandLineOptions::shuffle)
-      .WithDescription("Execute the unit tests in a random order."sv)
+      .WithDescription("Execute the unit tests in a random order."_sv)
       .WithShortOption('s')
-      .WithLongOption("shuffle"sv);
+      .WithLongOption("shuffle"_sv);
 
-    parser.AddOptionalArgument(&CommandLineOptions::unitTestsDir, "directory"sv)
-      .WithDescription("Override the directory where unit test modules will be loaded from."sv)
+    parser.AddOptionalArgument(&CommandLineOptions::unitTestsDir, "directory"_sv)
+      .WithDescription("Override the directory where unit test modules will be loaded from."_sv)
       .WithShortOption('d')
-      .WithLongOption("dir"sv);
+      .WithLongOption("dir"_sv);
 
-    parser.AddOptionalArgument(&CommandLineOptions::workingDir, "directory"sv)
-      .WithDescription("Override the working directory for unit tests."sv)
+    parser.AddOptionalArgument(&CommandLineOptions::workingDir, "directory"_sv)
+      .WithDescription("Override the working directory for unit tests."_sv)
       .WithShortOption('w')
-      .WithLongOption("working-dir"sv);
+      .WithLongOption("working-dir"_sv);
 
     switch (parser.Parse(options, t_argv + 1))
     {
@@ -102,7 +109,7 @@ int main(int t_argc, char** t_argv)
   std::error_code error;
 
   // Determine the working directory for unit tests.
-  std::string const workingDir = std::filesystem::absolute(options.workingDir, error).string();
+  std::string const workingDir = std::filesystem::absolute(toPath(options.workingDir), error).string();
   if (error)
   {
     std::cerr << "Error: Failed to determine the working directory for unit tests.";
@@ -110,7 +117,7 @@ int main(int t_argc, char** t_argv)
   }
 
   // Determine the directory from which unit test modules will be loaded.
-  std::string const unitTestsDir = std::filesystem::absolute(options.unitTestsDir, error).string();
+  std::string const unitTestsDir = std::filesystem::absolute(toPath(options.unitTestsDir), error).string();
   if (error)
   {
     std::cerr << "Error: Failed to determine the unit test modules directory.";
@@ -143,13 +150,13 @@ int main(int t_argc, char** t_argv)
 
   // Early out if there's no test to run.
   km::Span<km::test::Record const> testsSpan = km::test::getAllTests();
-  if (testsSpan.empty())
+  if (testsSpan.IsEmpty())
   {
     std::cout << "No tests to run. Make sure the test modules have been placed in the unit tests directory, then re-run this program." << std::endl;
     return EXIT_SUCCESS;
   }
 
-  std::vector<std::reference_wrapper<km::test::Record const>> tests(testsSpan.cbegin(), testsSpan.cend());
+  std::vector<std::reference_wrapper<km::test::Record const>> tests(testsSpan.GetConstBeginIterator(), testsSpan.GetConstEndIterator());
   if (options.shuffle)
   {
     // Shuffle the tests to randomize the execution order.
@@ -162,7 +169,7 @@ int main(int t_argc, char** t_argv)
   // Run all the tests.
   std::uint_least64_t totalTestDurationNs{ 0 };
   ConsoleLogDevice logDevice;
-  std::vector<std::pair<std::string_view, km::test::Result>> failedTests;
+  std::vector<std::pair<km::ConstStringView, km::test::Result>> failedTests;
   for (km::test::Record const& record : tests)
   {
     std::cout << "Running test '" << record.name << "'..." << std::endl;
@@ -177,7 +184,7 @@ int main(int t_argc, char** t_argv)
     }
     else
     {
-      failedTests.emplace_back(record.name, testResult);
+      failedTests.emplace_back(km::toStringView(record.name), testResult);
       std::cout << "Test '" << record.name << "' FAILED after " << durationMs << "ms at file ";
       if (testResult.failureFileName.empty())
       {
@@ -214,7 +221,7 @@ int main(int t_argc, char** t_argv)
   }
 
   // Print some stats.
-  std::size_t const testCount = km::test::getAllTests().size();
+  std::size_t const testCount = km::test::getAllTests().GetSize();
   std::size_t const successfulTests = testCount - failedTests.size();
   auto const totalTestDurationMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::nanoseconds(totalTestDurationNs)).count();
   float const successRate = ((testCount > 0) ? (float(successfulTests) / float(testCount)) : 1.f) * 100.f;
