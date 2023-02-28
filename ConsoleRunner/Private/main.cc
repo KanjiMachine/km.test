@@ -9,7 +9,7 @@
 #include <KM/StringViewUtils.h>
 
 // KM.Test
-#include <KM/Test/RunnerFramework.h>
+#include <KM/Test/System.h>
 
 // C++
 #include <algorithm>
@@ -123,6 +123,9 @@ int main(int t_argc, char** t_argv)
     std::cerr << "Error: Failed to determine the unit test modules directory.";
     return EXIT_FAILURE;
   }
+
+  // Init the test system.
+  km::test::System const testSystem;
 
   // Load all the tests available in the unit tests directory.
   if (km::test::loadTestModules(unitTestsDir, km::test::module_loader_policies::LoadAll{}) < 0)
@@ -267,9 +270,6 @@ int main(int t_argc, char** t_argv)
     }
   }
   std::cout.flush();
-
-  // @todo We need an RAII system object that takes care of this automatically.
-  km::test::unloadAllTestModules();
 
   return (successfulTests < testCount) ? EXIT_FAILURE : EXIT_SUCCESS;
 }

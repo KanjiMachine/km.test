@@ -85,6 +85,7 @@ set(
 	"Logger.inl"
 	"Registration.h"
 	"RunnerFramework.h"
+	"System.h"
 	"Test.h"
 	"TestFramework.h"
 	"TestFramework.inl"
@@ -101,6 +102,9 @@ set(
 	"Module.h"
 	"Registration.cc"
 	"RunnerFramework.cc"
+	"State.cc"
+	"State.h"
+	"System.cc"
 	"Test.cc"
 	"TestFramework.cc"
 )
