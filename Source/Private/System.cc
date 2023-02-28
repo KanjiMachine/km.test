@@ -6,7 +6,11 @@
 
 #include "System.h"
 
+#include "Module.h"
 #include "State.h"
+
+// C++
+#include <filesystem>
 
 namespace km::test
 {
@@ -25,6 +29,50 @@ System::~System()
 	if (detail_test::s_pState.get() == m_pState)
 	{
 		detail_test::s_pState.reset();
+	}
+}
+
+int scanDirectory(ConstStringView t_directory, IModuleLoaderPolicy& t_policy)
+{
+	if (detail_test::s_pState == nullptr)
+	{
+		return -1;
+	}
+
+	std::filesystem::path const directory{ t_directory.GetConstBeginIterator(), t_directory.GetConstEndIterator() };
+	return detail_test::s_pState->ScanDirectory(directory, t_policy);
+}
+
+std::size_t getModulesCount()
+{
+	if (detail_test::s_pState)
+	{
+		return detail_test::s_pState->GetModulesCount();
+	}
+
+	return 0;
+}
+
+ConstStringView getModulePath(std::size_t t_moduleIndex)
+{
+	if (detail_test::s_pState)
+	{
+		Module const* pModule = detail_test::s_pState->GetModule(t_moduleIndex);
+		if (pModule)
+		{
+			std::string_view const path = pModule->GetPath();
+			return { path.data(), path.length() };
+		}
+	}
+
+	return {};
+}
+
+void reset()
+{
+	if (detail_test::s_pState)
+	{
+		detail_test::s_pState->Reset();
 	}
 }
 }

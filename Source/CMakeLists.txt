@@ -86,6 +86,7 @@ set(
 	"Registration.h"
 	"RunnerFramework.h"
 	"System.h"
+	"System.inl"
 	"Test.h"
 	"TestFramework.h"
 	"TestFramework.inl"

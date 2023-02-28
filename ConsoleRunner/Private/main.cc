@@ -57,7 +57,7 @@ struct CommandLineOptions
 
 std::filesystem::path toPath(km::ConstStringView t_string)
 {
-  return std::string{ t_string.GetBeginIterator(), t_string.GetEndIterator() };
+  return { t_string.GetConstBeginIterator(), t_string.GetConstEndIterator() };
 }
 
 int main(int t_argc, char** t_argv)
@@ -128,21 +128,21 @@ int main(int t_argc, char** t_argv)
   km::test::System const testSystem;
 
   // Load all the tests available in the unit tests directory.
-  if (km::test::loadTestModules(unitTestsDir, km::test::module_loader_policies::LoadAll{}) < 0)
+  if (km::test::scanDirectory(km::toConstStringView(unitTestsDir)) < 0)
   {
     std::cerr << "Error: Failed to load test modules from the unit tests dir '" << unitTestsDir << "'." << std::endl;
     return EXIT_FAILURE;
   }
 
   // Print which modules have been loaded.
-  std::size_t const loadedModulesCount = km::test::getLoadedTestModulesCount();
+  std::size_t const loadedModulesCount = km::test::getModulesCount();
   if (loadedModulesCount > 0)
   {
     std::cout << "Loaded " << loadedModulesCount << " module" << ((loadedModulesCount != 1) ? "s" : "") << " from the unit tests dir '" << unitTestsDir << "':\n";
     for (std::size_t i = 0; i < loadedModulesCount; ++i)
     {
       // Print the path relative from the unit tests directory.
-      std::filesystem::path const modulePath = std::filesystem::relative(km::test::getLoadedTestModulePath(i), unitTestsDir);
+      std::filesystem::path const modulePath = std::filesystem::relative(toPath(km::test::getModulePath(i)), unitTestsDir);
       std::cout << "- " << modulePath.string() << "\n";
     }
   }
