@@ -25,7 +25,7 @@ namespace km::test
 {
 //! @brief Get all the available tests.
 //! @return A span of test records.
-KM_TEST_API Span<Record const> getAllTests();
+KM_TEST_API Span<Test const> getAllTests();
 
 //! @brief Dynamically load the test modules located in the given directory.
 //! The directory will be scanned and the found modules will be loaded using the host platform's dynamic linking facility.

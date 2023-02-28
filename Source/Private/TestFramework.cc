@@ -6,8 +6,8 @@
 
 #include "TestFramework.h"
 
+#include "CurrentTest.h"
 #include "FrameworkPrivate.h"
-#include "TestPrivate.h"
 
 namespace km::test
 {
@@ -16,7 +16,7 @@ LogIndent::LogIndent(std::size_t t_indentLevel) :
 {
   if (t_indentLevel > 0)
   {
-    Test::Private* const pCurrentTest = detail::CurrentTest::Get();
+    detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
     if (pCurrentTest)
     {
       m_indentLevel = t_indentLevel;
@@ -29,7 +29,7 @@ LogIndent::~LogIndent()
 {
   if (m_indentLevel > 0)
   {
-    Test::Private* const pCurrentTest = detail::CurrentTest::Get();
+    detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
     if (pCurrentTest)
     {
       pCurrentTest->logger.RemoveIndent(m_indentLevel);
@@ -39,7 +39,7 @@ LogIndent::~LogIndent()
 
 LoggerEntry log()
 {
-  Test::Private* const pCurrentTest = detail::CurrentTest::Get();
+  detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
   if (pCurrentTest)
   {
     return pCurrentTest->logger.Log();
@@ -58,7 +58,7 @@ void log(char const* t_szFormatMessage, ...)
 
 void logv(char const* t_szFormatMessage, std::va_list t_formatArgs)
 {
-  Test::Private* const pCurrentTest = detail::CurrentTest::Get();
+  detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
   if (pCurrentTest)
   {
 
@@ -66,9 +66,9 @@ void logv(char const* t_szFormatMessage, std::va_list t_formatArgs)
   }
 }
 
-std::string_view dir()
+ConstStringView dir()
 {
-  Test::Private* const pCurrentTest = detail::CurrentTest::Get();
+  detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
   if (pCurrentTest)
   {
     return pCurrentTest->workingDir;
@@ -77,9 +77,9 @@ std::string_view dir()
   return {};
 }
 
-void failure(std::string_view t_fileName, int t_lineNumber)
+void failure(ConstStringView t_fileName, int t_lineNumber)
 {
-  Test::Private* const pCurrentTest = detail::CurrentTest::Get();
+  detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
   if (pCurrentTest)
   {
     pCurrentTest->result.isSuccessful = false;
@@ -90,7 +90,7 @@ void failure(std::string_view t_fileName, int t_lineNumber)
 
 bool isFailed()
 {
-  Test::Private* const pCurrentTest = detail::CurrentTest::Get();
+  detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
   if (pCurrentTest)
   {
     return !pCurrentTest->result.isSuccessful;

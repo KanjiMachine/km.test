@@ -10,6 +10,9 @@
 #include "Registration.h"
 #include "Test.h"
 
+// KM.Common
+#include <KM/StringView.h>
+
 namespace km::test
 {
 //! @brief RAII object for indenting log messages during a test.
@@ -38,13 +41,13 @@ KM_TEST_API void log(char const* t_szFormatMessage, ...);
 KM_TEST_API void logv(char const* t_szFormatMessage, std::va_list t_formatArgs);
 
 //! @return The path to the working dir that tests can use for reading and writing files.
-KM_TEST_API std::string_view dir();
+KM_TEST_API ConstStringView dir();
 
 //! @brief Mark the current test as failed.
 //! Use KM_TEST_FAILED or KM_TEST_REQUIRED instead of calling this method directly, because those macros will supply the correct parameter values.
 //! @param t_szFileName The source file name where the test failed.
 //! @param t_lineNumber The source line number where the test failed.
-KM_TEST_API void failure(std::string_view t_fileName, int t_lineNumber);
+KM_TEST_API void failure(ConstStringView t_fileName, int t_lineNumber);
 
 //! @return true if the test has failed, false otherwise.
 KM_TEST_API bool isFailed();

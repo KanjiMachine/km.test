@@ -99,7 +99,7 @@ int loadTestModulesInternal(std::filesystem::path const& t_modulesPath, std::fil
 }
 }
 
-Span<Record const> getAllTests()
+Span<Test const> getAllTests()
 {
   return toSpan(detail::getTests());
 }

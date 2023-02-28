@@ -6,7 +6,10 @@
 
 #include "Test.h"
 
-#include "TestPrivate.h"
+#include "CurrentTest.h"
+
+// KM.Common
+#include <KM/StringViewUtils.h>
 
 // C++
 #include <chrono>
@@ -14,54 +17,58 @@
 
 namespace km::test
 {
-Test::Test(std::string_view t_workingDir, ILogDevice* t_pLogDevice) :
-  m_pPrivate(new Private(t_workingDir, t_pLogDevice))
+Test::Test(ConstStringView t_testName) :
+  m_name{ toStdString(t_testName) },
+  m_fnExecutor{ nullptr }
 {
 }
 
-Test::~Test()
+void Test::SetExecutor(FnExecutor t_fnExecutor) noexcept
 {
-  delete m_pPrivate;
+  m_fnExecutor = t_fnExecutor;
 }
 
-Result Test::Run() noexcept
+Result Test::Run(ConstStringView t_workingDir, ILogDevice& t_logDevice) const noexcept
 {
-  detail::CurrentTest const setCurrentTest(*m_pPrivate);
-  if (!setCurrentTest)
+  Result result;
+  // Don't run another test in the same thread.
+  if (m_fnExecutor && (detail_test::tl_pCurrentTest == nullptr))
   {
-    // There's already a test running in this thread (it might be this one).
-    return {};
+    detail_test::tl_pCurrentTest = std::make_unique<detail_test::CurrentTest>(t_logDevice, t_workingDir);
+    Result& currentResult = detail_test::tl_pCurrentTest->result;
+    currentResult.isSuccessful = true;
+
+    // Any test that throws an unhandled exception is considered as failed.
+    std::chrono::steady_clock::time_point startTime, endTime;
+    try
+    {
+      startTime = std::chrono::steady_clock::now();
+      m_fnExecutor();
+      endTime = std::chrono::steady_clock::now();
+    }
+    catch (std::exception const& e_error)
+    {
+      endTime = std::chrono::steady_clock::now();
+      currentResult.isSuccessful = false;
+      // An exception occurred. Save the exception's message.
+      currentResult.failedWithException = true;
+      currentResult.exceptionMessage = e_error.what();
+    }
+    catch (...)
+    {
+      endTime = std::chrono::steady_clock::now();
+      currentResult.isSuccessful = false;
+      // An unknown exception occurred.
+      currentResult.failedWithException = true;
+    }
+
+    // Compute the amount of time that the test took to finish.
+    currentResult.durationNs = std::chrono::duration_cast<std::chrono::nanoseconds>(endTime - startTime).count();
+
+    result = currentResult;
+    detail_test::tl_pCurrentTest.reset();
   }
 
-  m_pPrivate->result = {};
-  m_pPrivate->result.isSuccessful = true;
-
-  std::chrono::steady_clock::time_point startTime, endTime;
-  // Any test that throws an unhandled exception is considered as failed.
-  try
-  {
-    startTime = std::chrono::steady_clock::now();
-    Execute();
-    endTime = std::chrono::steady_clock::now();
-  }
-  catch (std::exception const& e_error)
-  {
-    endTime = std::chrono::steady_clock::now();
-    m_pPrivate->result.isSuccessful = false;
-    // An exception occurred. Save the exception's message.
-    m_pPrivate->result.failedWithException = true;
-    m_pPrivate->result.exceptionMessage = e_error.what();
-  }
-  catch (...)
-  {
-    endTime = std::chrono::steady_clock::now();
-    m_pPrivate->result.isSuccessful = false;
-    // An unknown exception occurred.
-    m_pPrivate->result.failedWithException = true;
-  }
-
-  // Compute the amount of time that the test took to finish.
-  m_pPrivate->result.durationNs = std::chrono::duration_cast<std::chrono::nanoseconds>(endTime - startTime).count();
-  return m_pPrivate->result;
+  return result;
 }
 }

@@ -149,14 +149,14 @@ int main(int t_argc, char** t_argv)
   }
 
   // Early out if there's no test to run.
-  km::Span<km::test::Record const> testsSpan = km::test::getAllTests();
+  km::Span<km::test::Test const> testsSpan = km::test::getAllTests();
   if (testsSpan.IsEmpty())
   {
     std::cout << "No tests to run. Make sure the test modules have been placed in the unit tests directory, then re-run this program." << std::endl;
     return EXIT_SUCCESS;
   }
 
-  std::vector<std::reference_wrapper<km::test::Record const>> tests(testsSpan.GetConstBeginIterator(), testsSpan.GetConstEndIterator());
+  std::vector<std::reference_wrapper<km::test::Test const>> tests(testsSpan.GetConstBeginIterator(), testsSpan.GetConstEndIterator());
   if (options.shuffle)
   {
     // Shuffle the tests to randomize the execution order.
@@ -170,23 +170,23 @@ int main(int t_argc, char** t_argv)
   std::uint_least64_t totalTestDurationNs{ 0 };
   ConsoleLogDevice logDevice;
   std::vector<std::pair<km::ConstStringView, km::test::Result>> failedTests;
-  for (km::test::Record const& record : tests)
+  for (km::test::Test const& record : tests)
   {
-    std::cout << "Running test '" << record.name << "'..." << std::endl;
-    km::test::Result const testResult = record.fnRun(workingDir, &logDevice);
+    std::cout << "Running test '" << record.GetName() << "'..." << std::endl;
+    km::test::Result const testResult = record.Run(km::toConstStringView(workingDir), logDevice);
 
     totalTestDurationNs += testResult.durationNs;
     auto const durationMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::nanoseconds(testResult.durationNs)).count();
 
     if (testResult)
     {
-      std::cout << "Test '" << record.name << "' SUCCEEDED after " << durationMs << "ms.\n";
+      std::cout << "Test '" << record.GetName() << "' SUCCEEDED after " << durationMs << "ms.\n";
     }
     else
     {
-      failedTests.emplace_back(km::toStringView(record.name), testResult);
-      std::cout << "Test '" << record.name << "' FAILED after " << durationMs << "ms at file ";
-      if (testResult.failureFileName.empty())
+      failedTests.emplace_back(km::toConstStringView(record.GetName()), testResult);
+      std::cout << "Test '" << record.GetName() << "' FAILED after " << durationMs << "ms at file ";
+      if (testResult.failureFileName.IsEmpty())
       {
         std::cout << "<unknown>";
       }
@@ -235,7 +235,7 @@ int main(int t_argc, char** t_argv)
     for (auto& [ testName, testResult ] : failedTests)
     {
       std::cout << "- '" << testName << "'\n    File ";
-      if (testResult.failureFileName.empty())
+      if (testResult.failureFileName.IsEmpty())
       {
         std::cout << "<unknown>";
       }

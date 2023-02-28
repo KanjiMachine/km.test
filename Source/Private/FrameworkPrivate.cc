@@ -8,9 +8,9 @@
 
 namespace km::test::detail
 {
-std::vector<Record>& getTests()
+std::vector<Test>& getTests()
 {
-  static std::vector<Record> s_tests;
+  static std::vector<Test> s_tests;
   return s_tests;
 }
 }

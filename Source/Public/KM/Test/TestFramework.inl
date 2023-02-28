@@ -10,40 +10,29 @@
 
 // KM.Common
 #include <KM/MacroUtils.h>
+#include <KM/StringViewUtils.h>
 
 #define KM_TEST_(T_TEST_NUMBER, T_TEST_NAME) \
-  namespace \
+  namespace km_tests \
   {\
-  class KM_JOIN(Test_, T_TEST_NUMBER) : public ::km::test::Test \
-  { \
-  public: \
-    using Test::Test; \
-  protected: \
-    virtual void Execute() override; \
-  }; \
-  KM_USED ::km::test::Registration KM_JOIN(s_testRegistration_, T_TEST_NUMBER) = ::km::test::Registration::Create<KM_JOIN(Test_, T_TEST_NUMBER)>(T_TEST_NAME); \
+  static void KM_JOIN(TestExecutor, T_TEST_NUMBER)(); \
+  KM_USED static ::km::test::Registration KM_JOIN(s_testRegistration, T_TEST_NUMBER){ { T_TEST_NAME }, &KM_JOIN(TestExecutor, T_TEST_NUMBER) }; \
   } \
-  void KM_JOIN(Test_, T_TEST_NUMBER)::Execute()
+  void km_tests::KM_JOIN(TestExecutor, T_TEST_NUMBER)()
 
 #define KM_TYPED_TEST_(T_TYPED_TEST_ID, T_TEST_NAME) \
-  namespace \
+  namespace km_tests \
   {\
   template<typename TTypeArgument> \
-  class KM_JOIN(TypedTest_, T_TYPED_TEST_ID) : public ::km::test::Test \
-  { \
-  public: \
-    using Test::Test; \
-    static constexpr char s_szName[] = T_TEST_NAME; \
-  protected: \
-    virtual void Execute() override; \
-  }; \
+  static void KM_JOIN(TypedTestExecutor, T_TYPED_TEST_ID)(); \
+  static constexpr char KM_JOIN(kTypedTestName, T_TYPED_TEST_ID)[] = T_TEST_NAME; \
   } \
   template<typename TTypeArgument> \
-  void KM_JOIN(TypedTest_, T_TYPED_TEST_ID)<TTypeArgument>::Execute()
+  void km_tests::KM_JOIN(TypedTestExecutor, T_TYPED_TEST_ID)()
 
 #define KM_TYPED_TEST_INSTANCE_(T_TEST_NUMBER, T_TYPED_TEST_ID, T_TYPE) \
-  namespace { \
-  KM_USED ::km::test::Registration KM_JOIN(s_testRegistration_, T_TEST_NUMBER) = ::km::test::Registration::Create<KM_JOIN(TypedTest_, T_TYPED_TEST_ID)<T_TYPE>>(std::string(KM_JOIN(TypedTest_, T_TYPED_TEST_ID)<T_TYPE>::s_szName) + " [with type = " #T_TYPE "]"); \
+  namespace km_tests { \
+  KM_USED static ::km::test::Registration KM_JOIN(s_typedTestRegistration, T_TEST_NUMBER){ ::km::toConstStringView(std::string(KM_JOIN(kTypedTestName, T_TYPED_TEST_ID)) +  " [with type = " #T_TYPE "]"), &KM_JOIN(TypedTestExecutor, T_TYPED_TEST_ID)<T_TYPE> }; \
   }
 
 #define KM_TEST_TYPE_ \

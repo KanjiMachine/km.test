@@ -8,26 +8,32 @@
 
 #include "FrameworkPrivate.h"
 
+// KM.Common
+#include <KM/StringViewUtils.h>
+
 // C++
 #include <algorithm>
 #include <vector>
 
 namespace km::test
 {
-Registration::Registration(Record&& t_newRecord) :
-  m_testName()
+Registration::Registration(ConstStringView t_testName, FnExecutor t_fnTestExecutor) :
+  m_testName{}
 {
-  // Skip tests with empty names.
+  // Skip tests with invalid names and/or executor functions.
   // @todo Assert.
-  if (!t_newRecord.name.empty())
+  if (!t_testName.IsEmpty() && t_fnTestExecutor)
   {
-    std::vector<Record>& records = detail::getTests();
-    auto const it = std::find_if(records.cbegin(), records.cend(), [&t_newRecord](Record const& t_record) { return (t_record.name == t_newRecord.name); });
+    std::string testName = toStdString(t_testName);
+    std::vector<Test>& records = detail::getTests();
+    auto const it = std::find_if(records.cbegin(), records.cend(), [&testName](Test const& t_record) { return (t_record.GetName() == testName); });
     // @todo Warning if duplicate is found.
     if (it == records.cend())
     {
-      m_testName = t_newRecord.name;
-      records.emplace_back(std::move(t_newRecord));
+      m_testName = std::move(testName);
+      Test newTest{ t_testName };
+      newTest.SetExecutor(t_fnTestExecutor);
+      records.push_back(std::move(newTest));
     }
   }
 }
@@ -37,8 +43,8 @@ Registration::~Registration()
   // Unregister the test if it was registered before.
   if (!m_testName.empty())
   {
-    std::vector<Record>& records = detail::getTests();
-    auto const it = std::find_if(records.crbegin(), records.crend(), [this](Record const& t_record) { return t_record.name == m_testName; });
+    std::vector<Test>& records = detail::getTests();
+    auto const it = std::find_if(records.crbegin(), records.crend(), [this](Test const& t_record) { return t_record.GetName() == m_testName; });
     if (it != records.crend())
     {
       // The reverse iterator's base actually points to the following element (from iterator's point of view), so the get the right one

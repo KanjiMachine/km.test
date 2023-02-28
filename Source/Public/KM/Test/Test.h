@@ -6,11 +6,15 @@
 
 #pragma once
 
+#include "Registration.h"
+
+// KM.Common
+#include <KM/StringView.h>
+
 // C++
 #include <cstdint>
 #include <memory>
 #include <string>
-#include <string_view>
 
 namespace km::test
 {
@@ -27,7 +31,7 @@ struct Result
   //! @brief In case of failure, whether the test failed with an unhandled exception or not.
   bool failedWithException = false;
   //! @brief In case of failure, it contains the name of the file where the test failed; otherwise its value is unspecified.
-  std::string_view failureFileName;
+  ConstStringView failureFileName;
   //! @brief In case of failure, it contains the line number of the file where the test failed; otherwise its value is unspecified.
   int failureLineNumber = -1;
   //! @brief In case of failure with unhandled exception, it contains the message embedded in the exception object.
@@ -39,40 +43,25 @@ struct Result
   explicit operator bool() const { return isSuccessful; }
 };
 
-//! @brief Base class for unit tests.
+//! @brief Class that describes a test.
 class KM_TEST_API Test
 {
 public:
-  struct Private;
+  Test(ConstStringView t_testName);
 
-public:
-  Test(std::string_view t_workingDir = {}, ILogDevice* t_pLogDevice = nullptr);
-  ~Test();
+  const std::string& GetName() const noexcept { return m_name; }
 
-  //! @brief Run this test.
-  //! @return The test's result.
-  Result Run() noexcept;
+  void SetExecutor(FnExecutor t_fnExecutor) noexcept;
 
-protected:
-  //! Virtual method re-implemented by concrete test classes. It executes the actual test.
-  virtual void Execute() = 0;
+  Result Run(ConstStringView t_workingDir, ILogDevice& t_logDevice) const noexcept;
 
 private:
-  Private* m_pPrivate;
-};
-
-//! @brief Struct that stores a test definition.
-struct Record
-{
-  //! @brief Signature of the run test function.
-  using FnRunTest = Result(*)(std::string_view, ILogDevice*);
-
   //! @brief The name of the test.
   //! Tests must have an unique name.
   //! Empty names are not allowed.
   //! The character '/' allows to organize tests into categories and reduce the risk of colliding names.
-  std::string name;
+  std::string m_name;
   //! @brief Function that executes the test.
-  FnRunTest fnRun;
+  FnExecutor m_fnExecutor;
 };
 }

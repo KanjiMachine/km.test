@@ -13,5 +13,5 @@
 
 namespace km::test::detail
 {
-std::vector<Record>& getTests();
+std::vector<Test>& getTests();
 }
