@@ -81,6 +81,7 @@ endif()
 set(
 	PUBLIC_SOURCES
 	"ILogDevice.h"
+	"IScanPolicy.h"
 	"Logger.h"
 	"Logger.inl"
 	"Registration.h"

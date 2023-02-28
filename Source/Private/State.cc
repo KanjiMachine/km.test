@@ -8,6 +8,9 @@
 
 #include "Module.h"
 
+// KM.Common
+#include <KM/StringViewUtils.h>
+
 // C++
 #include <filesystem>
 
@@ -37,18 +40,13 @@ Module const* State::GetModule(std::size_t t_index) const
   return nullptr;
 }
 
-int State::ScanDirectory(std::filesystem::path const& t_modulesPath, IModuleLoaderPolicy& t_policy)
-{
-  return ScanDirectory(t_modulesPath, t_modulesPath, t_policy);
-}
-
-int State::ScanDirectory(std::filesystem::path const& t_directoryPath, std::filesystem::path const& t_modulesPath, IModuleLoaderPolicy& t_policy)
+int State::ScanDirectory(std::filesystem::path const& t_directory, IScanPolicy& t_scanPolicy)
 {
   std::error_code errorCode;
   int modulesLoaded = 0;
 
   std::filesystem::directory_iterator const end;
-  for (std::filesystem::directory_entry entry : std::filesystem::directory_iterator{ t_directoryPath, std::filesystem::directory_options::follow_directory_symlink, errorCode })
+  for (std::filesystem::directory_entry entry : std::filesystem::directory_iterator{ t_directory, std::filesystem::directory_options::follow_directory_symlink, errorCode })
   {
     // @todo Maybe we can ignore some error codes.
     if (errorCode)
@@ -59,17 +57,17 @@ int State::ScanDirectory(std::filesystem::path const& t_directoryPath, std::file
     if (entry.is_directory())
     {
       // Directory.
-      std::string const directoryPath = std::filesystem::relative(entry.path(), t_modulesPath, errorCode).generic_string();
+      std::string const directoryPath = std::filesystem::absolute(entry.path(), errorCode).generic_string();
       if (errorCode)
       {
         return -1;
       }
 
       // Check with the policy if we can visit the sub-directory.
-      if (t_policy.CanVisitSubDirectory(directoryPath))
+      if (t_scanPolicy.CanVisitDirectory(toStringView(directoryPath)))
       {
         // Load the modules in the sub-directory.
-        int const newModulesCount = ScanDirectory(entry.path(), t_modulesPath, t_policy);
+        int const newModulesCount = ScanDirectory(entry.path(), t_scanPolicy);
         if (newModulesCount >= 0)
         {
           // No errors occurred; include the loaded modules in the total count.
@@ -89,14 +87,14 @@ int State::ScanDirectory(std::filesystem::path const& t_directoryPath, std::file
       // Check whether this module has been already loaded.
       if (std::find_if(m_modules.cbegin(), m_modules.cend(), [&absoluteModulePath](Module const& t_module) { return t_module.GetPath() == absoluteModulePath; }) == m_modules.cend())
       {
-        std::string const modulePath = std::filesystem::relative(entry.path(), t_modulesPath, errorCode).generic_string();
+        std::string const modulePath = std::filesystem::absolute(entry.path(), errorCode).generic_string();
         if (errorCode)
         {
           return -1;
         }
 
         // Check with the policy if we can load this module.
-        if (t_policy.CanLoadModule(modulePath))
+        if (t_scanPolicy.CanLoadModule(toStringView(modulePath)))
         {
           // Try loading the potential module.
           Module testModule(absoluteModulePath);

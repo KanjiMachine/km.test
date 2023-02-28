@@ -10,10 +10,10 @@
 
 namespace km::test
 {
-template<typename TPolicy, typename>
+template<typename TScanPolicy, typename>
 int scanDirectory(ConstStringView t_directory)
 {
-	TPolicy policy;
-	return scanDirectory(t_directory, policy);
+	TScanPolicy scanPolicy;
+	return scanDirectory(t_directory, scanPolicy);
 }
 }

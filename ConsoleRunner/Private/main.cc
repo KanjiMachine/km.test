@@ -9,6 +9,7 @@
 #include <KM/StringViewUtils.h>
 
 // KM.Test
+#include <KM/Test/ILogDevice.h>
 #include <KM/Test/System.h>
 
 // C++

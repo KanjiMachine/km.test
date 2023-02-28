@@ -32,7 +32,7 @@ System::~System()
 	}
 }
 
-int scanDirectory(ConstStringView t_directory, IModuleLoaderPolicy& t_policy)
+int scanDirectory(ConstStringView t_directory, IScanPolicy& t_scanPolicy)
 {
 	if (detail_test::s_pState == nullptr)
 	{
@@ -40,7 +40,7 @@ int scanDirectory(ConstStringView t_directory, IModuleLoaderPolicy& t_policy)
 	}
 
 	std::filesystem::path const directory{ t_directory.GetConstBeginIterator(), t_directory.GetConstEndIterator() };
-	return detail_test::s_pState->ScanDirectory(directory, t_policy);
+	return detail_test::s_pState->ScanDirectory(directory, t_scanPolicy);
 }
 
 std::size_t getModulesCount()

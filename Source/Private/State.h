@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "RunnerFramework.h"
+#include "IScanPolicy.h"
 
 // C++
 #include <cstddef>
@@ -30,8 +30,7 @@ public:
 	std::size_t GetModulesCount() const;
 	Module const* GetModule(std::size_t t_index) const;
 
-	int ScanDirectory(std::filesystem::path const& t_modulesPath, IModuleLoaderPolicy& t_policy);
-	int ScanDirectory(std::filesystem::path const& t_directoryPath, std::filesystem::path const& t_modulesPath, IModuleLoaderPolicy& t_policy);
+	int ScanDirectory(std::filesystem::path const& t_directory, IScanPolicy& t_scanPolicy);
 
 	void Reset();
 
