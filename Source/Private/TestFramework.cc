@@ -7,7 +7,6 @@
 #include "TestFramework.h"
 
 #include "CurrentTest.h"
-#include "FrameworkPrivate.h"
 
 namespace km::test
 {

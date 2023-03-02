@@ -7,6 +7,7 @@
 #include "State.h"
 
 #include "Module.h"
+#include "Test.h"
 
 // KM.Common
 #include <KM/StringViewUtils.h>
@@ -18,7 +19,9 @@ namespace km::test::detail_test
 {
 State::State() :
   m_modules{},
-  m_moduleIdByPath{}
+  m_tests{},
+  m_moduleIdByPath{},
+  m_testIdByName{}
 {
 }
 
@@ -40,10 +43,34 @@ std::vector<ModuleId> State::GetAllModuleIds() const
   return result;
 }
 
+std::vector<TestId> State::GetAllTestIds() const
+{
+  std::vector<TestId> result;
+
+  result.reserve(m_tests.size());
+  for (auto const& [testId, pTest] : m_tests)
+  {
+    result.push_back(testId);
+  }
+
+  return result;
+}
+
 Module* State::GetModule(ModuleId t_id) const
 {
   auto const it = m_modules.find(t_id);
   if (it == m_modules.end())
+  {
+    return nullptr;
+  }
+
+  return it->second.get();
+}
+
+Test* State::GetTest(TestId t_id) const
+{
+  auto const it = m_tests.find(t_id);
+  if (it == m_tests.end())
   {
     return nullptr;
   }
@@ -134,9 +161,54 @@ void State::ScanModule(std::filesystem::path const& t_modulePath)
   }
 }
 
+TestId State::RegisterTest(ConstStringView t_testName, FnExecutor t_fnTestExecutor)
+{
+  if (t_testName.IsEmpty() || (t_fnTestExecutor == nullptr))
+  {
+    return TestId::Invalid();
+  }
+
+  std::string testName = toStdString(t_testName);
+  auto const it = m_testIdByName.find(testName);
+  if (it != m_testIdByName.end())
+  {
+    // A test with this name has been already registered.
+    return TestId::Invalid();
+  }
+
+  auto pNewTest = std::make_unique<Test>(t_testName);
+  TestId const testId = pNewTest->GetId();
+  pNewTest->SetExecutor(t_fnTestExecutor);
+
+  m_testIdByName.emplace(std::move(testName), testId);
+  m_tests.emplace(testId, std::move(pNewTest));
+  return testId;
+}
+
+void State::UnregisterTest(ConstStringView t_testName)
+{
+  if (t_testName.IsEmpty())
+  {
+    return;
+  }
+
+  std::string testName = toStdString(t_testName);
+  auto const it = m_testIdByName.find(testName);
+  if (it == m_testIdByName.end())
+  {
+    return;
+  }
+
+  TestId const testId = it->second;
+  m_testIdByName.erase(it);
+  m_tests.erase(testId);
+}
+
 void State::Reset()
 {
+  m_testIdByName.clear();
   m_moduleIdByPath.clear();
+  m_tests.clear();
   m_modules.clear();
 }
 }

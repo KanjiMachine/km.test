@@ -8,7 +8,6 @@
 
 #include "Logger.h"
 #include "Registration.h"
-#include "Test.h"
 
 // KM.Common
 #include <KM/StringView.h>

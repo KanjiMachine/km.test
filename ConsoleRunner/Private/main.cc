@@ -9,7 +9,6 @@
 #include <KM/StringViewUtils.h>
 
 // KM.Test
-#include <KM/Test/ILogDevice.h>
 #include <KM/Test/System.h>
 
 // C++
@@ -21,22 +20,127 @@
 #include <iostream>
 #include <random>
 #include <string>
-#include <tuple>
 #include <vector>
 
 namespace
 {
 using namespace km::literals;
 
-//! @brief Simple log device that outputs the log messages into the console.
-class ConsoleLogDevice : public km::test::ILogDevice
+//! @brief Info about failed tests.
+struct FailedTestInfo
 {
+  //! @brief Id of the failed test.
+  km::test::TestId id;
+  //! @brief If true, then the test failed with an exception.
+  bool failedWithException;
+  //! @brief Name of the file where the failure was triggered.
+  std::string failureFileName;
+  //! @brief Line number where the failure was triggered.
+  int failureLineNumber;
+  //! @brief The exception's message (if the test failed with an exception).
+  std::string exceptionMessage;
+
+  FailedTestInfo(km::test::TestId t_testId, km::test::Result const& t_result) :
+    id{ t_testId },
+    failedWithException{ t_result.failedWithException },
+    failureFileName{ km::toStdString(t_result.failureFileName) },
+    failureLineNumber{ t_result.failureLineNumber },
+    exceptionMessage{ km::toStdString(t_result.exceptionMessage) }
+  {
+  }
+};
+
+//! @brief Test runner implementation.
+class ConsoleRunner : public km::test::IRunner
+{
+public:
+  ConsoleRunner() :
+    m_failedTests{},
+    m_totalDurationNs{ 0 }
+  {
+  }
+
+  //! @brief Get info about the failed tests.
+  //! @return A vector containing info about the failed tests.
+  std::vector<FailedTestInfo> const& GetFailedTests() const { return m_failedTests; }
+
+  //! @brief Get the total duration of the tests.
+  //! @return The total duration of the tests in nanoseconds.
+  std::chrono::nanoseconds GetTotalDuration() const
+  {
+    return std::chrono::nanoseconds{ m_totalDurationNs };
+  }
+
+  // IRunner
+  virtual void OnBeginTest(km::test::TestId t_testId) override
+  {
+    std::cout << "Running test '" << km::test::getTestName(t_testId) << "'..." << std::endl;
+  }
+
+  virtual void OnEndTest(km::test::TestId t_testId, km::test::Result const& t_result) override
+  {
+    km::ConstStringView const testName = km::test::getTestName(t_testId);
+    m_totalDurationNs += t_result.durationNs;
+    auto const durationMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::nanoseconds(t_result.durationNs)).count();
+    if (t_result)
+    {
+      std::cout << "Test '" << testName << "' SUCCEEDED after " << durationMs << "ms.\n";
+    }
+    else
+    {
+      FailedTestInfo const& lastFailure = m_failedTests.emplace_back(t_testId, t_result);
+
+      std::cout << "Test '" << testName << "' FAILED after " << durationMs << "ms at file ";
+      if (lastFailure.failureFileName.empty())
+      {
+        std::cout << "<unknown>";
+      }
+      else
+      {
+        std::cout << "'" << lastFailure.failureFileName << "'";
+      }
+      std::cout << ", line ";
+      if (lastFailure.failureLineNumber < 0)
+      {
+        std::cout << "<unknown>";
+      }
+      else
+      {
+        std::cout << lastFailure.failureLineNumber;
+      }
+      if (lastFailure.failedWithException)
+      {
+        if (lastFailure.exceptionMessage.empty())
+        {
+          std::cout << ", with an unknown exception";
+        }
+        else
+        {
+          std::cout << ", with exception: '" << lastFailure.exceptionMessage << "'";
+        }
+      }
+      std::cout << ".\n";
+    }
+
+    std::cout << std::endl;
+  }
+
+  virtual void OnInvalidTestId(km::test::TestId t_testId) override
+  {
+    // Unhandled.
+  }
+  // ~IRunner
+
   // ILogDevice
   virtual void Log(std::string_view t_message) override
   {
     std::cout << "- " << t_message << std::endl;
   }
   // ~ILogDevice
+
+private:
+  std::vector<FailedTestInfo> m_failedTests;
+  std::uint_least64_t m_totalDurationNs;
 };
 
 //! @brief Default directory where unit test modules will be searched.
@@ -54,11 +158,14 @@ struct CommandLineOptions
   //! @brief Path to the working directory for unit tests.
   km::ConstStringView workingDir = kDefaultWorkingDir;
 };
-}
 
+//! @brief Convert a string view to std::filesystem::path.
+//! @param t_string The string view to convert.
+//! @return The string view as std::filesystem::path.
 std::filesystem::path toPath(km::ConstStringView t_string)
 {
   return { t_string.GetConstBeginIterator(), t_string.GetConstEndIterator() };
+}
 }
 
 int main(int t_argc, char** t_argv)
@@ -149,14 +256,13 @@ int main(int t_argc, char** t_argv)
   }
 
   // Early out if there's no test to run.
-  km::Span<km::test::Test const> testsSpan = km::test::getAllTests();
-  if (testsSpan.IsEmpty())
+  std::vector<km::test::TestId> tests = km::test::getTests();
+  if (tests.empty())
   {
     std::cout << "No tests to run. Make sure the test modules have been placed in the unit tests directory, then re-run this program." << std::endl;
     return EXIT_SUCCESS;
   }
 
-  std::vector<std::reference_wrapper<km::test::Test const>> tests(testsSpan.GetConstBeginIterator(), testsSpan.GetConstEndIterator());
   if (options.shuffle)
   {
     // Shuffle the tests to randomize the execution order.
@@ -166,64 +272,15 @@ int main(int t_argc, char** t_argv)
 
   std::cout << std::endl;
 
-  // Run all the tests.
-  std::uint_least64_t totalTestDurationNs{ 0 };
-  ConsoleLogDevice logDevice;
-  std::vector<std::pair<km::ConstStringView, km::test::Result>> failedTests;
-  for (km::test::Test const& record : tests)
-  {
-    std::cout << "Running test '" << record.GetName() << "'..." << std::endl;
-    km::test::Result const testResult = record.Run(km::toConstStringView(workingDir), logDevice);
-
-    totalTestDurationNs += testResult.durationNs;
-    auto const durationMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::nanoseconds(testResult.durationNs)).count();
-
-    if (testResult)
-    {
-      std::cout << "Test '" << record.GetName() << "' SUCCEEDED after " << durationMs << "ms.\n";
-    }
-    else
-    {
-      failedTests.emplace_back(km::toConstStringView(record.GetName()), testResult);
-      std::cout << "Test '" << record.GetName() << "' FAILED after " << durationMs << "ms at file ";
-      if (testResult.failureFileName.IsEmpty())
-      {
-        std::cout << "<unknown>";
-      }
-      else
-      {
-        std::cout << "'" << testResult.failureFileName << "'";
-      }
-      std::cout << ", line ";
-      if (testResult.failureLineNumber < 0)
-      {
-        std::cout << "<unknown>";
-      }
-      else
-      {
-        std::cout << testResult.failureLineNumber;
-      }
-      if (testResult.failedWithException)
-      {
-        if (testResult.exceptionMessage.empty())
-        {
-          std::cout << ", with an unknown exception";
-        }
-        else
-        {
-          std::cout << ", with exception: '" << testResult.exceptionMessage << "'";
-        }
-      }
-      std::cout << ".\n";
-    }
-
-    std::cout << std::endl;
-  }
+  // Run the tests.
+  ConsoleRunner runner;
+  km::test::runTests(km::toSpan(tests), km::toConstStringView(workingDir), runner);
 
   // Print some stats.
-  std::size_t const testCount = km::test::getAllTests().GetSize();
+  std::vector<FailedTestInfo> const& failedTests = runner.GetFailedTests();
+  std::size_t const testCount = tests.size();
   std::size_t const successfulTests = testCount - failedTests.size();
-  auto const totalTestDurationMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::nanoseconds(totalTestDurationNs)).count();
+  auto const totalTestDurationMs = std::chrono::duration_cast<std::chrono::milliseconds>(runner.GetTotalDuration()).count();
   float const successRate = ((testCount > 0) ? (float(successfulTests) / float(testCount)) : 1.f) * 100.f;
   std::cout << "All tests have been run. Here are some stats:\n"
     "  Successful tests: " << successfulTests << "/" << testCount << "\n"
@@ -232,36 +289,36 @@ int main(int t_argc, char** t_argv)
   if (!failedTests.empty())
   {
     std::cout << "The following tests have failed:\n";
-    for (auto& [ testName, testResult ] : failedTests)
+    for (FailedTestInfo const& info : failedTests)
     {
-      std::cout << "- '" << testName << "'\n    File ";
-      if (testResult.failureFileName.IsEmpty())
+      std::cout << "- '" << km::test::getTestName(info.id) << "'\n    File ";
+      if (info.failureFileName.empty())
       {
         std::cout << "<unknown>";
       }
       else
       {
-        std::cout << "'" << testResult.failureFileName << "'";
+        std::cout << "'" << info.failureFileName << "'";
       }
       std::cout << ", line ";
-      if (testResult.failureLineNumber < 0)
+      if (info.failureLineNumber < 0)
       {
         std::cout << "<unknown>";
       }
       else
       {
-        std::cout << testResult.failureLineNumber;
+        std::cout << info.failureLineNumber;
       }
       std::cout << "\n";
-      if (testResult.failedWithException)
+      if (info.failedWithException)
       {
-        if (testResult.exceptionMessage.empty())
+        if (info.exceptionMessage.empty())
         {
           std::cout << "      with an unknown exception\n";
         }
         else
         {
-          std::cout << "      with exception '" << testResult.exceptionMessage << "'\n";
+          std::cout << "      with exception '" << info.exceptionMessage << "'\n";
         }
       }
     }

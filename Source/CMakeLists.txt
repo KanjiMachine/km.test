@@ -85,10 +85,8 @@ set(
 	"Logger.h"
 	"Logger.inl"
 	"Registration.h"
-	"RunnerFramework.h"
 	"System.h"
 	"System.inl"
-	"Test.h"
 	"TestFramework.h"
 	"TestFramework.inl"
 )
@@ -97,17 +95,15 @@ list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 set(
 	PRIVATE_SOURCES
 	"CurrentTest.h"
-	"FrameworkPrivate.cc"
-	"FrameworkPrivate.h"
 	"Logger.cc"
 	"Module.cc"
 	"Module.h"
 	"Registration.cc"
-	"RunnerFramework.cc"
 	"State.cc"
 	"State.h"
 	"System.cc"
 	"Test.cc"
+	"Test.h"
 	"TestFramework.cc"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
