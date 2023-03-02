@@ -6,6 +6,9 @@
 
 #include "Module.h"
 
+// KM.Common
+#include <KM/StringViewUtils.h>
+
 // C++
 #include <filesystem>
 
@@ -23,35 +26,17 @@
 # error "Module::Load() and Module::Unload() require a dynamic linking facility to (un)load binary modules, but the current platform is not supported."
 #endif
 
-namespace km::test
+namespace km::test::detail_test
 {
-Module::Module(std::string_view t_moduleFilePath) :
-  m_path(),
-  m_pHandle(nullptr)
-{
-  Load(t_moduleFilePath);
-}
-
-Module::Module(Module&& t_other) noexcept :
-  m_path(std::move(t_other.m_path)),
-  m_pHandle(std::exchange(t_other.m_pHandle, nullptr))
+Module::Module(ConstStringView t_modulePath) :
+  m_path{ std::filesystem::absolute(std::filesystem::path{ t_modulePath.GetConstBeginIterator(), t_modulePath.GetConstEndIterator() }).string() },
+  m_pHandle{}
 {
 }
 
 Module::~Module()
 {
   Unload();
-}
-
-Module& Module::operator=(Module&& t_other) noexcept
-{
-  if (this != &t_other)
-  {
-    m_path = std::move(t_other.m_path);
-    m_pHandle = std::exchange(t_other.m_pHandle, nullptr);
-  }
-
-  return *this;
 }
 
 namespace detail_Module
@@ -126,31 +111,35 @@ void unload(void* t_pHandle)
 }
 }
 
-void Module::Load(std::string_view t_moduleFilePath)
+ModuleId Module::GetId() const noexcept
 {
-  if (IsValid() || t_moduleFilePath.empty())
-  {
-    return;
-  }
+  return ModuleId{ reinterpret_cast<std::uintptr_t>(this) };
+}
 
-  // Convert t_moduleFilePath to OS format.
-  std::string const moduleFilePath = std::filesystem::path(t_moduleFilePath).string();
-  m_pHandle = detail_Module::load(moduleFilePath.c_str());
-  if (m_pHandle)
+ConstStringView Module::GetPath() const noexcept
+{
+  return toStringView(m_path);
+}
+
+bool Module::IsLoaded() const
+{
+  return m_pHandle != nullptr;
+}
+
+void Module::Load()
+{
+  if (!IsLoaded() && !m_path.empty())
   {
-    m_path = t_moduleFilePath;
+    m_pHandle = detail_Module::load(m_path.c_str());
   }
 }
 
 void Module::Unload()
 {
-  if (!IsValid())
+  if (IsLoaded())
   {
-    return;
+    detail_Module::unload(m_pHandle);
+    m_pHandle = nullptr;
   }
-
-  detail_Module::unload(m_pHandle);
-  m_path.clear();
-  m_pHandle = nullptr;
 }
 }

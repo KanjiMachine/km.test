@@ -11,9 +11,9 @@
 namespace km::test
 {
 template<typename TScanPolicy, typename>
-int scanDirectory(ConstStringView t_directory)
+void scanDirectory(ConstStringView t_directory)
 {
 	TScanPolicy scanPolicy;
-	return scanDirectory(t_directory, scanPolicy);
+	scanDirectory(t_directory, scanPolicy);
 }
 }

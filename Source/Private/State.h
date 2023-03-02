@@ -7,14 +7,17 @@
 #pragma once
 
 #include "IScanPolicy.h"
+#include "System.h"
 
 // C++
 #include <cstddef>
 #include <filesystem>
 #include <memory>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
-namespace km::test
+namespace km::test::detail_test
 {
 class Module;
 }
@@ -27,15 +30,19 @@ public:
 	State();
 	~State();
 
-	std::size_t GetModulesCount() const;
-	Module const* GetModule(std::size_t t_index) const;
+	std::vector<ModuleId> GetAllModuleIds() const;
 
-	int ScanDirectory(std::filesystem::path const& t_directory, IScanPolicy& t_scanPolicy);
+	Module* GetModule(ModuleId t_id) const;
+
+	void ScanDirectory(std::filesystem::path const& t_directoryPath, IScanPolicy& t_scanPolicy);
+
+	void ScanModule(std::filesystem::path const& t_modulePath);
 
 	void Reset();
 
 private:
-	std::vector<Module> m_modules;
+	std::unordered_map<ModuleId, std::unique_ptr<Module>> m_modules;
+	std::unordered_map<std::string, ModuleId> m_moduleIdByPath;
 };
 
 inline std::unique_ptr<State> s_pState;

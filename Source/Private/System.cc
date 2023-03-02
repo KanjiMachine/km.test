@@ -32,36 +32,33 @@ System::~System()
 	}
 }
 
-int scanDirectory(ConstStringView t_directory, IScanPolicy& t_scanPolicy)
-{
-	if (detail_test::s_pState == nullptr)
-	{
-		return -1;
-	}
-
-	std::filesystem::path const directory{ t_directory.GetConstBeginIterator(), t_directory.GetConstEndIterator() };
-	return detail_test::s_pState->ScanDirectory(directory, t_scanPolicy);
-}
-
-std::size_t getModulesCount()
+void scanDirectory(ConstStringView t_directory, IScanPolicy& t_scanPolicy)
 {
 	if (detail_test::s_pState)
 	{
-		return detail_test::s_pState->GetModulesCount();
+		std::filesystem::path const directory{ t_directory.GetConstBeginIterator(), t_directory.GetConstEndIterator() };
+		detail_test::s_pState->ScanDirectory(directory, t_scanPolicy);
 	}
-
-	return 0;
 }
 
-ConstStringView getModulePath(std::size_t t_moduleIndex)
+std::vector<ModuleId> getModules()
 {
 	if (detail_test::s_pState)
 	{
-		Module const* pModule = detail_test::s_pState->GetModule(t_moduleIndex);
+		return detail_test::s_pState->GetAllModuleIds();
+	}
+
+	return {};
+}
+
+ConstStringView getModulePath(ModuleId t_id)
+{
+	if (detail_test::s_pState)
+	{
+		detail_test::Module const* const pModule = detail_test::s_pState->GetModule(t_id);
 		if (pModule)
 		{
-			std::string_view const path = pModule->GetPath();
-			return { path.data(), path.length() };
+			return pModule->GetPath();
 		}
 	}
 
