@@ -28,17 +28,6 @@
 
 namespace km::test::detail_test
 {
-Module::Module(ConstStringView t_modulePath) :
-  m_path{ std::filesystem::absolute(std::filesystem::path{ t_modulePath.GetConstBeginIterator(), t_modulePath.GetConstEndIterator() }).string() },
-  m_pHandle{}
-{
-}
-
-Module::~Module()
-{
-  Unload();
-}
-
 namespace detail_Module
 {
 #if MODULE_LOAD_USE_WINAPI
@@ -109,6 +98,17 @@ void unload(void* t_pHandle)
   dlerror();
 #endif
 }
+}
+
+Module::Module(ConstStringView t_modulePath) :
+  m_path{ std::filesystem::absolute(std::filesystem::path{ t_modulePath.GetConstBeginIterator(), t_modulePath.GetConstEndIterator() }).string() },
+  m_pHandle{}
+{
+}
+
+Module::~Module()
+{
+  Unload();
 }
 
 ModuleId Module::GetId() const noexcept
