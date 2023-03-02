@@ -84,12 +84,23 @@ void runTests(Span<TestId const> t_tests, ConstStringView t_workingDirectory, IR
 	detail_test::unloadModule(previousTestModuleId, t_runner);
 }
 
-void scanDirectory(ConstStringView t_directory, IScanPolicy& t_scanPolicy)
+ModuleId scanModule(ConstStringView t_modulePath)
 {
 	if (detail_test::s_pState)
 	{
-		std::filesystem::path const directory{ t_directory.GetConstBeginIterator(), t_directory.GetConstEndIterator() };
-		detail_test::s_pState->ScanDirectory(directory, t_scanPolicy);
+		std::filesystem::path const modulePath{ t_modulePath.GetConstBeginIterator(), t_modulePath.GetConstEndIterator() };
+		return detail_test::s_pState->ScanModule(modulePath);
+	}
+
+	return ModuleId::Invalid();
+}
+
+void scanDirectory(ConstStringView t_directoryPath, IScanPolicy& t_scanPolicy)
+{
+	if (detail_test::s_pState)
+	{
+		std::filesystem::path const directoryPath{ t_directoryPath.GetConstBeginIterator(), t_directoryPath.GetConstEndIterator() };
+		detail_test::s_pState->ScanDirectory(directoryPath, t_scanPolicy);
 	}
 }
 

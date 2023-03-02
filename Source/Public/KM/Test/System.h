@@ -121,10 +121,15 @@ KM_TEST_API ConstStringView getTestName(TestId t_id);
 //! @param t_runner The runner that will process the results of the tests.
 KM_TEST_API void runTests(Span<TestId const> t_tests, ConstStringView t_workingDirectory, IRunner& t_runner);
 
+//! @brief Scan a test module for tests.
+//! @param t_modulePath Path to the test module to scan.
+//! @return The ID of the scanned module on success; an invalid ID otherwise.
+KM_TEST_API ModuleId scanModule(ConstStringView t_modulePath);
+
 //! @brief Scan the given directory for test modules.
 //! @param t_directoryPath Path to the directory to scan.
 //! @param t_scanPolicy The scan policy to use.
-KM_TEST_API void scanDirectory(ConstStringView t_directory, IScanPolicy& t_scanPolicy);
+KM_TEST_API void scanDirectory(ConstStringView t_directoryPath, IScanPolicy& t_scanPolicy);
 
 //! @brief Scan the given directory for test modules.
 //! This overload passes a default-constructed scan policy object to scanDirectory(ConstStringView, IScanPolicy&).

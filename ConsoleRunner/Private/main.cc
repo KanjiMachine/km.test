@@ -173,8 +173,10 @@ struct CommandLineOptions
 {
   //! @brief If true, then tests will be shuffled and executed in random order.
   bool shuffle = false;
-  //! @brief Path to the directory that contains the unit test modules to load.
-  km::ConstStringView unitTestsDir = kDefaultUnitTestsDir;
+  //! @brief List of test modules to scan.
+  std::vector<km::ConstStringView> modulesToScan;
+  //! @brief List of directories to scan for test modules.
+  std::vector<km::ConstStringView> directoriesToScan;
   //! @brief Path to the working directory for unit tests.
   km::ConstStringView workingDir = kDefaultWorkingDir;
 };
@@ -210,15 +212,22 @@ int main(int t_argc, char** t_argv)
       .WithShortOption('s')
       .WithLongOption("shuffle"_sv);
 
-    parser.AddOptionalArgument(&CommandLineOptions::unitTestsDir, "directory"_sv)
-      .WithDescription("Override the directory where unit test modules will be loaded from."_sv)
+    parser.AddOptionalArgument(&CommandLineOptions::modulesToScan, "module-path"_sv)
+      .WithDescription("Add <module-path> to the list of unit test modules to load."_sv)
+      .WithShortOption('m')
+      .WithLongOption("module"_sv);
+
+    parser.AddOptionalArgument(&CommandLineOptions::directoriesToScan, "directory-path"_sv)
+      .WithDescription("Add <directory-path> to the list of directories to scan for unit test modules."_sv)
       .WithShortOption('d')
-      .WithLongOption("dir"_sv);
+      .WithLongOption("directory"_sv);
 
     parser.AddOptionalArgument(&CommandLineOptions::workingDir, "directory"_sv)
       .WithDescription("Override the working directory for unit tests."_sv)
       .WithShortOption('w')
-      .WithLongOption("working-dir"_sv);
+      .WithLongOption("working-directory"_sv);
+
+    parser.SetProgramFootNotes("If no module or directory is specified with -m or -d, then the program will behave as if the single optional argument \"-d 'UnitTests'\" was specified."_sv);
 
     switch (parser.Parse(options, t_argv + 1))
     {
@@ -244,35 +253,46 @@ int main(int t_argc, char** t_argv)
     return EXIT_FAILURE;
   }
 
-  // Determine the directory from which unit test modules will be loaded.
-  std::string const unitTestsDir = std::filesystem::absolute(toPath(options.unitTestsDir), error).string();
-  if (error)
+  if (options.modulesToScan.empty() && options.directoriesToScan.empty())
   {
-    std::cerr << "Error: Failed to determine the unit test modules directory.";
-    return EXIT_FAILURE;
+    // Scan the default directory.
+    options.directoriesToScan.emplace_back(kDefaultUnitTestsDir);
   }
 
   // Init the test system.
   km::test::System const testSystem;
 
-  // Load all the tests available in the unit tests directory.
-  km::test::scanDirectory(km::toConstStringView(unitTestsDir));
+  // Scan the modules in the module list first.
+  for (km::ConstStringView modulePath : options.modulesToScan)
+  {
+    std::filesystem::path const moduleAbsolutePath = std::filesystem::absolute(toPath(modulePath));
+    std::cout << "Scanning unit test module '" << moduleAbsolutePath.string() << "'...\n";
+    km::test::scanModule(modulePath);
+  }
+
+  // Then, scan the directories in the directory list.
+  for (km::ConstStringView directoryPath : options.directoriesToScan)
+  {
+    std::filesystem::path const directoryAbsolutePath = std::filesystem::absolute(toPath(directoryPath));
+    std::cout << "Scanning directory '" << directoryAbsolutePath.string() << "'...\n";
+    km::test::scanDirectory(directoryPath);
+  }
 
   // Print which modules have been loaded.
   std::vector<km::test::ModuleId> const modules = km::test::getModules();
   if (modules.size() > 0)
   {
-    std::cout << "Loaded " << modules.size() << " module" << ((modules.size() != 1) ? "s" : "") << " from the unit tests dir '" << unitTestsDir << "':\n";
+    std::cout << "Found " << modules.size() << " unit test module" << ((modules.size() != 1) ? "s" : "") << ":\n";
     for (km::test::ModuleId moduleId : modules)
     {
       // Print the path relative from the unit tests directory.
-      std::filesystem::path const modulePath = std::filesystem::relative(toPath(km::test::getModulePath(moduleId)), unitTestsDir);
-      std::cout << "- " << modulePath.string() << "\n";
+      std::filesystem::path const moduleAbsolutePath = std::filesystem::absolute(toPath(km::test::getModulePath(moduleId)));
+      std::cout << "- " << moduleAbsolutePath.string() << "\n";
     }
   }
   else
   {
-    std::cout << "No modules loaded from the unit tests dir '" << unitTestsDir << "'.\n";
+    std::cout << "No unit test modules loaded.\n";
   }
 
   // Early out if there's no test to run.
