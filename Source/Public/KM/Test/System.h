@@ -78,6 +78,22 @@ struct IRunner : public ILogDevice
   //! @brief Callback invoked when there's an attempt to execute a non-existing test.
   //! @param t_testId The invalid test ID.
   virtual void OnInvalidTestId(TestId t_testId) = 0;
+
+  //! @brief Callback invoked before a test module is being loaded.
+  //! @param t_moduleId The ID of the module being loaded.
+  virtual void OnBeforeModuleLoad(ModuleId t_moduleId) = 0;
+
+  //! @brief Callback invoked after a test module has been loaded.
+  //! @param t_moduleId The ID of the module that has been loaded.
+  virtual void OnAfterModuleLoad(ModuleId t_moduleId) = 0;
+
+  //! @brief Callback invoked before a test module is being unloaded.
+  //! @param t_moduleId The ID of the module being unloaded.
+  virtual void OnBeforeModuleUnload(ModuleId t_moduleId) = 0;
+
+  //! @brief Callback invoked after a test module has been unloaded.
+  //! @param t_moduleId The ID of the module that has been unloaded.
+  virtual void OnAfterModuleUnload(ModuleId t_moduleId) = 0;
 };
 
 //! @brief Get the list of scanned test modules.

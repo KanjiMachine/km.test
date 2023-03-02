@@ -7,6 +7,8 @@
 #include "Test.h"
 
 #include "CurrentTest.h"
+#include "Module.h"
+#include "State.h"
 
 // KM.Common
 #include <KM/StringViewUtils.h>
@@ -17,8 +19,9 @@
 
 namespace km::test::detail_test
 {
-Test::Test(ConstStringView t_testName) :
+Test::Test(ConstStringView t_testName, ModuleId t_owningModuleId) :
   m_name{ toStdString(t_testName) },
+  m_owningModuleId{ t_owningModuleId },
   m_fnExecutor{ nullptr }
 {
 }
@@ -28,15 +31,37 @@ TestId Test::GetId() const noexcept
   return TestId{ reinterpret_cast<std::uintptr_t>(this) };
 }
 
-void Test::SetExecutor(FnExecutor t_fnExecutor) noexcept
+bool Test::UpdateExecutor(FnExecutor t_fnExecutor) noexcept
 {
+  if (m_fnExecutor)
+  {
+    return false;
+  }
+
   m_fnExecutor = t_fnExecutor;
+  return true;
+}
+
+void Test::ClearExecutor() noexcept
+{
+  m_fnExecutor = nullptr;
 }
 
 void Test::Run(ConstStringView t_workingDir, IRunner& t_runner)
 {
+  if (m_fnExecutor == nullptr)
+  {
+    // The module that owns the test might not be loaded. Load it to get the executor.
+    LoadOwningModule(t_runner);
+    if (m_fnExecutor == nullptr)
+    {
+      // The test doesn't actually belong to the module. This should not happen.
+      return;
+    }
+  }
+
   // Don't run another test in the same thread.
-  if ((m_fnExecutor == nullptr) || detail_test::tl_pCurrentTest)
+  if (detail_test::tl_pCurrentTest)
   {
     return;
   }
@@ -79,5 +104,17 @@ void Test::Run(ConstStringView t_workingDir, IRunner& t_runner)
   t_runner.OnEndTest(GetId(), result);
 
   detail_test::tl_pCurrentTest.reset();
+}
+
+void Test::LoadOwningModule(IRunner& t_runner)
+{
+  if (detail_test::s_pState)
+  {
+    Module* const pModule = detail_test::s_pState->GetModule(m_owningModuleId);
+    if (pModule)
+    {
+      pModule->Load(&t_runner);
+    }
+  }
 }
 }

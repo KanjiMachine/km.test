@@ -36,23 +36,52 @@ System::~System()
 	}
 }
 
+namespace detail_test
+{
+//! @brief Unload a test module.
+//! @param t_id The ID of the module to unload.
+//! @param t_runner The runner handling the tests.
+static void unloadModule(ModuleId t_id, IRunner& t_runner)
+{
+	detail_test::Module* const pModule = detail_test::s_pState->GetModule(t_id);
+	if (pModule)
+	{
+		pModule->Unload(&t_runner);
+	}
+}
+}
+
 void runTests(Span<TestId const> t_tests, ConstStringView t_workingDirectory, IRunner& t_runner)
 {
-	if (detail_test::s_pState)
+	if (detail_test::s_pState == nullptr)
 	{
-		for (TestId testId : t_tests)
+		return;
+	}
+
+	ModuleId previousTestModuleId;
+	for (TestId testId : t_tests)
+	{
+		detail_test::Test* const pTest = detail_test::s_pState->GetTest(testId);
+		if (pTest)
 		{
-			detail_test::Test* const pTest = detail_test::s_pState->GetTest(testId);
-			if (pTest)
+			ModuleId const testModuleId = pTest->GetOwningModuleId();
+			if (previousTestModuleId != testModuleId)
 			{
-				pTest->Run(t_workingDirectory, t_runner);
+				// The current test comes from a different module.
+				// Unload the previous test's module first.
+				detail_test::unloadModule(previousTestModuleId, t_runner);
+				previousTestModuleId = testModuleId;
 			}
-			else
-			{
-				t_runner.OnInvalidTestId(testId);
-			}
+			pTest->Run(t_workingDirectory, t_runner);
+		}
+		else
+		{
+			t_runner.OnInvalidTestId(testId);
 		}
 	}
+
+	// Unload the module of the last executed test.
+	detail_test::unloadModule(previousTestModuleId, t_runner);
 }
 
 void scanDirectory(ConstStringView t_directory, IScanPolicy& t_scanPolicy)

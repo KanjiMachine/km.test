@@ -129,6 +129,26 @@ public:
   {
     // Unhandled.
   }
+
+  virtual void OnBeforeModuleLoad(km::test::ModuleId t_moduleId) override
+  {
+    // Unhandled.
+  }
+
+  virtual void OnAfterModuleLoad(km::test::ModuleId t_moduleId) override
+  {
+    std::cout << "Loaded test module '" << km::test::getModulePath(t_moduleId) << "'.\n" << std::endl;
+  }
+
+  virtual void OnBeforeModuleUnload(km::test::ModuleId t_moduleId) override
+  {
+    // Unhandled.
+  }
+
+  virtual void OnAfterModuleUnload(km::test::ModuleId t_moduleId) override
+  {
+    std::cout << "Unloaded test module '" << km::test::getModulePath(t_moduleId) << "'.\n" << std::endl;
+  }
   // ~IRunner
 
   // ILogDevice

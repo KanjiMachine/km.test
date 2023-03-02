@@ -58,6 +58,11 @@ std::vector<TestId> State::GetAllTestIds() const
 
 Module* State::GetModule(ModuleId t_id) const
 {
+  if (!t_id.IsValid())
+  {
+    return nullptr;
+  }
+
   auto const it = m_modules.find(t_id);
   if (it == m_modules.end())
   {
@@ -69,6 +74,11 @@ Module* State::GetModule(ModuleId t_id) const
 
 Test* State::GetTest(TestId t_id) const
 {
+  if (!t_id.IsValid())
+  {
+    return nullptr;
+  }
+
   auto const it = m_tests.find(t_id);
   if (it == m_tests.end())
   {
@@ -127,14 +137,15 @@ void State::ScanDirectory(std::filesystem::path const& t_directoryPath, IScanPol
   }
 }
 
-void State::ScanModule(std::filesystem::path const& t_modulePath)
+ModuleId State::ScanModule(std::filesystem::path const& t_modulePath)
 {
   // Create a new module.
   std::error_code errorCode;
   std::string const absoluteModulePath = std::filesystem::absolute(t_modulePath, errorCode).string();
   if (errorCode)
   {
-    return;
+    // Invalid parameters.
+    return ModuleId::Invalid();
   }
 
   // Check if this module has been already scanned.
@@ -142,7 +153,7 @@ void State::ScanModule(std::filesystem::path const& t_modulePath)
   if (it != m_moduleIdByPath.end())
   {
     // Module already scanned.
-    return;
+    return it->second;
   }
 
   auto pNewModule = std::make_unique<Module>(toConstStringView(absoluteModulePath));
@@ -152,56 +163,96 @@ void State::ScanModule(std::filesystem::path const& t_modulePath)
   m_moduleIdByPath.emplace(absoluteModulePath, moduleId);
   m_modules.emplace(moduleId, std::move(pNewModule));
 
+  // Load the module to register all its tests, then unload it immediately.
   pModule->Load();
   if (!pModule->IsLoaded())
   {
     // Failed to load the module. Remove it from the list.
     m_moduleIdByPath.erase(absoluteModulePath);
     m_modules.erase(moduleId);
+    return ModuleId::Invalid();
   }
+
+  pModule->Unload();
+  return moduleId;
 }
 
 TestId State::RegisterTest(ConstStringView t_testName, FnExecutor t_fnTestExecutor)
 {
   if (t_testName.IsEmpty() || (t_fnTestExecutor == nullptr))
   {
+    // Invalid parameters.
     return TestId::Invalid();
   }
 
+  ModuleId const currentModuleId = Module::GetCurrentId();
+  if (!currentModuleId.IsValid())
+  {
+    // Tests can be registered only when loading a test module.
+    return TestId::Invalid();
+  }
+
+  Test* pTest = nullptr;
   std::string testName = toStdString(t_testName);
   auto const it = m_testIdByName.find(testName);
   if (it != m_testIdByName.end())
   {
     // A test with this name has been already registered.
+    // Make sure it's the same test (same name and module).
+    auto const testsIt = m_tests.find(it->second);
+    if ((testsIt != m_tests.end()) && (testsIt->second->GetOwningModuleId() == currentModuleId))
+    {
+      pTest = testsIt->second.get();
+    }
+  }
+  else
+  {
+    // Register a new test.
+    auto pNewTest = std::make_unique<Test>(t_testName, currentModuleId);
+    pTest = pNewTest.get();
+
+    TestId const testId = pNewTest->GetId();
+    m_testIdByName.emplace(std::move(testName), testId);
+    m_tests.emplace(testId, std::move(pNewTest));
+  }
+
+  if ((pTest == nullptr) || !pTest->UpdateExecutor(t_fnTestExecutor))
+  {
+    // Couldn't register the test (conflicting with an existing test).
     return TestId::Invalid();
   }
 
-  auto pNewTest = std::make_unique<Test>(t_testName);
-  TestId const testId = pNewTest->GetId();
-  pNewTest->SetExecutor(t_fnTestExecutor);
-
-  m_testIdByName.emplace(std::move(testName), testId);
-  m_tests.emplace(testId, std::move(pNewTest));
-  return testId;
+  return pTest->GetId();
 }
 
 void State::UnregisterTest(ConstStringView t_testName)
 {
   if (t_testName.IsEmpty())
   {
+    // Invalid parameters.
     return;
   }
 
-  std::string testName = toStdString(t_testName);
-  auto const it = m_testIdByName.find(testName);
-  if (it == m_testIdByName.end())
+  ModuleId const currentModuleId = Module::GetCurrentId();
+  if (!currentModuleId.IsValid())
   {
+    // Tests can be unregistered only when unloading a test module.
     return;
   }
 
-  TestId const testId = it->second;
-  m_testIdByName.erase(it);
-  m_tests.erase(testId);
+  std::string const testName = toStdString(t_testName);
+  auto const it = m_testIdByName.find(testName);
+  if (it != m_testIdByName.end())
+  {
+    // Found a test with this name.
+    // Make sure it's the same test (same name and module).
+    auto const testsIt = m_tests.find(it->second);
+    if ((testsIt != m_tests.end()) && (testsIt->second->GetOwningModuleId() == currentModuleId))
+    {
+      // Just clear the executor, don't remove the test so that it will be remembered.
+      testsIt->second->ClearExecutor();
+    }
+  }
 }
 
 void State::Reset()

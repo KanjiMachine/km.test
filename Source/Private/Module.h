@@ -26,6 +26,10 @@ public:
   Module(Module&&) = delete;
   ~Module();
 
+  //! @brief Get the ID of the module being currently loaded/unloaded.
+  //! @return The ID of the module being currently loaded/unloaded.
+  static ModuleId GetCurrentId() noexcept;
+
   //! @brief Get the ID of this module.
   //! @return The ID of this module.
   ModuleId GetId() const noexcept;
@@ -37,11 +41,12 @@ public:
   bool IsLoaded() const;
 
   //! @brief Load this module.
-  //! @param t_moduleFilePath Absolute path to the module to load.
-  void Load();
+  //! @param t_pRunner The runner that is handling the tests; if provided, it will receive module load callbacks.
+  void Load(IRunner* t_pRunner = nullptr);
 
   //! @brief Unload this module.
-  void Unload();
+  //! @param t_pRunner The runner that is handling the tests; if provided, it will receive module unload callbacks.
+  void Unload(IRunner* t_pRunner = nullptr);
 
   Module& operator=(Module const&) = delete;
   Module& operator=(Module&&) = delete;

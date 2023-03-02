@@ -30,6 +30,8 @@ namespace km::test::detail_test
 {
 namespace detail_Module
 {
+static ModuleId s_currentModuleId;
+
 #if MODULE_LOAD_USE_WINAPI
 namespace
 {
@@ -111,6 +113,11 @@ Module::~Module()
   Unload();
 }
 
+ModuleId Module::GetCurrentId() noexcept
+{
+  return detail_Module::s_currentModuleId;
+}
+
 ModuleId Module::GetId() const noexcept
 {
   return ModuleId{ reinterpret_cast<std::uintptr_t>(this) };
@@ -126,20 +133,60 @@ bool Module::IsLoaded() const
   return m_pHandle != nullptr;
 }
 
-void Module::Load()
+void Module::Load(IRunner* t_pRunner)
 {
-  if (!IsLoaded() && !m_path.empty())
+  if (IsLoaded() || m_path.empty())
   {
+    return;
+  }
+
+  if (t_pRunner)
+  {
+    t_pRunner->OnBeforeModuleLoad(GetId());
+  }
+
+  {
+    // Using km::ScopedValue with MSVC and C++17 produces an error and doesn't compile; most probably it's a compiler bug.
+    ModuleId const previousModuleId = detail_Module::s_currentModuleId;
+    detail_Module::s_currentModuleId = GetId();
+
     m_pHandle = detail_Module::load(m_path.c_str());
+
+    detail_Module::s_currentModuleId = previousModuleId;
+  }
+
+  if (t_pRunner)
+  {
+    t_pRunner->OnAfterModuleLoad(GetId());
   }
 }
 
-void Module::Unload()
+void Module::Unload(IRunner* t_pRunner)
 {
-  if (IsLoaded())
+  if (!IsLoaded())
   {
+    return;
+  }
+
+  if (t_pRunner)
+  {
+    t_pRunner->OnBeforeModuleUnload(GetId());
+  }
+
+  {
+    // Using km::ScopedValue with MSVC and C++17 produces an error and doesn't compile; most probably it's a compiler bug.
+    ModuleId const previousModuleId = detail_Module::s_currentModuleId;
+    detail_Module::s_currentModuleId = GetId();
+
     detail_Module::unload(m_pHandle);
     m_pHandle = nullptr;
+
+    detail_Module::s_currentModuleId = previousModuleId;
+  }
+
+  if (t_pRunner)
+  {
+    t_pRunner->OnAfterModuleUnload(GetId());
   }
 }
 }
