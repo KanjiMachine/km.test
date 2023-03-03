@@ -281,6 +281,17 @@ LogMessage LogMessage::operator<<(std::string const& t_value) &&
   return std::move(operator<<(t_value));
 }
 
+LogMessage& LogMessage::operator<<(StringView t_value) &
+{
+  Insert(t_value);
+  return *this;
+}
+
+LogMessage LogMessage::operator<<(StringView t_value) &&
+{
+  return std::move(operator<<(t_value));
+}
+
 LogMessage& LogMessage::operator<<(ConstStringView t_value) &
 {
   Insert(t_value);

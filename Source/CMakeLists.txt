@@ -93,6 +93,7 @@ list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 
 set(
 	PRIVATE_SOURCES
+	"CurrentTest.cc"
 	"CurrentTest.h"
 	"Logging.cc"
 	"Module.cc"

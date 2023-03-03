@@ -7,6 +7,7 @@
 #include "Module.h"
 
 // KM.Common
+#include <KM/ScopedValue.h>
 #include <KM/StringViewUtils.h>
 
 // C++
@@ -146,13 +147,8 @@ void Module::Load(IRunner* t_pRunner)
   }
 
   {
-    // Using km::ScopedValue with MSVC and C++17 produces an error and doesn't compile; most probably it's a compiler bug.
-    ModuleId const previousModuleId = detail_Module::s_currentModuleId;
-    detail_Module::s_currentModuleId = GetId();
-
+    auto const changeCurrentModule = makeScopedValue(detail_Module::s_currentModuleId, GetId());
     m_pHandle = detail_Module::load(m_path.c_str());
-
-    detail_Module::s_currentModuleId = previousModuleId;
   }
 
   if (t_pRunner)
@@ -174,14 +170,9 @@ void Module::Unload(IRunner* t_pRunner)
   }
 
   {
-    // Using km::ScopedValue with MSVC and C++17 produces an error and doesn't compile; most probably it's a compiler bug.
-    ModuleId const previousModuleId = detail_Module::s_currentModuleId;
-    detail_Module::s_currentModuleId = GetId();
-
+    auto const changeCurrentModule = makeScopedValue(detail_Module::s_currentModuleId, GetId());
     detail_Module::unload(m_pHandle);
     m_pHandle = nullptr;
-
-    detail_Module::s_currentModuleId = previousModuleId;
   }
 
   if (t_pRunner)

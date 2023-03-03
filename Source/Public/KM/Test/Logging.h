@@ -134,6 +134,11 @@ public:
   LogMessage& operator<<(std::string const& t_value) &;
   LogMessage operator<<(std::string const& t_value) &&;
 
+  //! Insert a km::StringView in the log entry.
+  //! @param t_value The value to insert.
+  LogMessage& operator<<(StringView t_value) &;
+  LogMessage operator<<(StringView t_value) &&;
+
   //! Insert a km::ConstStringView in the log entry.
   //! @param t_value The value to insert.
   LogMessage& operator<<(ConstStringView t_value) &;

@@ -35,5 +35,5 @@ struct CurrentTest
   }
 };
 
-inline thread_local std::unique_ptr<CurrentTest> tl_pCurrentTest;
+extern thread_local std::unique_ptr<CurrentTest> tl_pCurrentTest;
 }
