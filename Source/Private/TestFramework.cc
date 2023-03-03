@@ -10,41 +10,9 @@
 
 namespace km::test
 {
-LogIndent::LogIndent(std::size_t t_indentLevel) :
-  m_indentLevel(0)
+LogMessage log()
 {
-  if (t_indentLevel > 0)
-  {
-    detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-    if (pCurrentTest)
-    {
-      m_indentLevel = t_indentLevel;
-      pCurrentTest->logger.AddIndent(t_indentLevel);
-    }
-  }
-}
-
-LogIndent::~LogIndent()
-{
-  if (m_indentLevel > 0)
-  {
-    detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-    if (pCurrentTest)
-    {
-      pCurrentTest->logger.RemoveIndent(m_indentLevel);
-    }
-  }
-}
-
-LoggerEntry log()
-{
-  detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-  if (pCurrentTest)
-  {
-    return pCurrentTest->logger.Log();
-  }
-
-  return LoggerEntry(nullptr);
+  return LogMessage{};
 }
 
 void log(char const* t_szFormatMessage, ...)
@@ -57,12 +25,7 @@ void log(char const* t_szFormatMessage, ...)
 
 void logv(char const* t_szFormatMessage, std::va_list t_formatArgs)
 {
-  detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-  if (pCurrentTest)
-  {
-
-    pCurrentTest->logger.Log()(t_szFormatMessage, t_formatArgs);
-  }
+  LogMessage{}(t_szFormatMessage, t_formatArgs);
 }
 
 ConstStringView dir()

@@ -80,10 +80,9 @@ endif()
 # Public sources.
 set(
 	PUBLIC_SOURCES
-	"ILogDevice.h"
 	"IScanPolicy.h"
-	"Logger.h"
-	"Logger.inl"
+	"Logging.h"
+	"Logging.inl"
 	"Registration.h"
 	"System.h"
 	"System.inl"
@@ -95,7 +94,7 @@ list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 set(
 	PRIVATE_SOURCES
 	"CurrentTest.h"
-	"Logger.cc"
+	"Logging.cc"
 	"Module.cc"
 	"Module.h"
 	"Registration.cc"

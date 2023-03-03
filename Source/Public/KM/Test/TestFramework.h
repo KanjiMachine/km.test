@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "Logger.h"
+#include "Logging.h"
 #include "Registration.h"
 
 // KM.Common
@@ -14,20 +14,9 @@
 
 namespace km::test
 {
-//! @brief RAII object for indenting log messages during a test.
-class KM_TEST_API LogIndent
-{
-public:
-  explicit LogIndent(std::size_t t_indentLevel = 1);
-  ~LogIndent();
-
-private:
-  std::size_t m_indentLevel;
-};
-
 //! @brief Log a message inside a test.
 //! @return A log entry.
-KM_TEST_API LoggerEntry log();
+KM_TEST_API LogMessage log();
 
 //! @brief Log a message inside a test.
 //! @param t_szFormatMessage The message as a format string.

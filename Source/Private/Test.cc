@@ -66,7 +66,7 @@ void Test::Run(ConstStringView t_workingDir, IRunner& t_runner)
     return;
   }
 
-  detail_test::tl_pCurrentTest = std::make_unique<CurrentTest>(t_runner, t_workingDir);
+  detail_test::tl_pCurrentTest = std::make_unique<CurrentTest>(GetId(), t_runner, t_workingDir);
   Result& result = detail_test::tl_pCurrentTest->result;
   result.isSuccessful = true;
 

@@ -72,6 +72,11 @@ public:
   }
 
   // IRunner
+  virtual void OnLog(km::test::TestId /*t_testId*/, km::ConstStringView t_message) override
+  {
+    std::cout << "- " << t_message << std::endl;
+  }
+
   virtual void OnBeginTest(km::test::TestId t_testId) override
   {
     std::cout << "Running test '" << km::test::getTestName(t_testId) << "'..." << std::endl;
@@ -125,12 +130,12 @@ public:
     std::cout << std::endl;
   }
 
-  virtual void OnInvalidTestId(km::test::TestId t_testId) override
+  virtual void OnInvalidTestId(km::test::TestId /*t_testId*/) override
   {
     // Unhandled.
   }
 
-  virtual void OnBeforeModuleLoad(km::test::ModuleId t_moduleId) override
+  virtual void OnBeforeModuleLoad(km::test::ModuleId /*t_moduleId*/) override
   {
     // Unhandled.
   }
@@ -140,7 +145,7 @@ public:
     std::cout << "Loaded test module '" << km::test::getModulePath(t_moduleId) << "'.\n" << std::endl;
   }
 
-  virtual void OnBeforeModuleUnload(km::test::ModuleId t_moduleId) override
+  virtual void OnBeforeModuleUnload(km::test::ModuleId /*t_moduleId*/) override
   {
     // Unhandled.
   }
@@ -150,13 +155,6 @@ public:
     std::cout << "Unloaded test module '" << km::test::getModulePath(t_moduleId) << "'.\n" << std::endl;
   }
   // ~IRunner
-
-  // ILogDevice
-  virtual void Log(std::string_view t_message) override
-  {
-    std::cout << "- " << t_message << std::endl;
-  }
-  // ~ILogDevice
 
 private:
   std::vector<FailedTestInfo> m_failedTests;

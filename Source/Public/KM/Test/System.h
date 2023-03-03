@@ -6,7 +6,6 @@
 
 #pragma once
 
-#include "ILogDevice.h"
 #include "IScanPolicy.h"
 
 // KM.Common
@@ -62,16 +61,21 @@ struct Result
 };
 
 //! @brief Interface for test runners.
-struct IRunner : public ILogDevice
+struct IRunner
 {
   virtual ~IRunner() {}
 
+  //! @brief Callback invoked when a test logs a message.
+  //! @param t_testId ID of the test.
+  //! @param t_message The message to log.
+  virtual void OnLog(TestId t_testId, ConstStringView t_message) = 0;
+
   //! @brief Callback invoked when the execution of a test starts.
-  //! @param t_testId The ID of the test being executed.
+  //! @param t_testId ID of the test being executed.
   virtual void OnBeginTest(TestId t_testId) = 0;
 
   //! @brief Callback invoked when the execution of a test has terminated.
-  //! @param t_testId The ID of the test that has been executed.
+  //! @param t_testId ID of the test that has been executed.
   //! @param t_result The result of such execution.
   virtual void OnEndTest(TestId t_testId, Result const& t_result) = 0;
 
@@ -80,19 +84,19 @@ struct IRunner : public ILogDevice
   virtual void OnInvalidTestId(TestId t_testId) = 0;
 
   //! @brief Callback invoked before a test module is being loaded.
-  //! @param t_moduleId The ID of the module being loaded.
+  //! @param t_moduleId ID of the module being loaded.
   virtual void OnBeforeModuleLoad(ModuleId t_moduleId) = 0;
 
   //! @brief Callback invoked after a test module has been loaded.
-  //! @param t_moduleId The ID of the module that has been loaded.
+  //! @param t_moduleId ID of the module that has been loaded.
   virtual void OnAfterModuleLoad(ModuleId t_moduleId) = 0;
 
   //! @brief Callback invoked before a test module is being unloaded.
-  //! @param t_moduleId The ID of the module being unloaded.
+  //! @param t_moduleId ID of the module being unloaded.
   virtual void OnBeforeModuleUnload(ModuleId t_moduleId) = 0;
 
   //! @brief Callback invoked after a test module has been unloaded.
-  //! @param t_moduleId The ID of the module that has been unloaded.
+  //! @param t_moduleId ID of the module that has been unloaded.
   virtual void OnAfterModuleUnload(ModuleId t_moduleId) = 0;
 };
 

@@ -6,8 +6,8 @@
 
 #pragma once
 
+#include "System.h"
 #include "Test.h"
-#include "Logger.h"
 
 // KM.Common
 #include <KM/StringView.h>
@@ -19,14 +19,18 @@ namespace km::test::detail_test
 {
 struct CurrentTest
 {
-  Result result;
-  Logger logger;
+  TestId testId;
+  IRunner& runner;
+  std::size_t logIndentLevel;
   ConstStringView workingDir;
+  Result result;
 
-  CurrentTest(ILogDevice& t_logDevice, ConstStringView t_workingDir) :
-    result{},
-    logger{ &t_logDevice },
-    workingDir{ t_workingDir }
+  CurrentTest(TestId t_testId, IRunner& t_runner, ConstStringView t_workingDir) :
+    testId{ t_testId },
+    runner{ t_runner },
+    logIndentLevel{ 0 },
+    workingDir{ t_workingDir },
+    result{}
   {
   }
 };
