@@ -1,13 +1,13 @@
 //!
-//! @file   Logging.cc
+//! @file   log_message.cc
 //! @author KanjiMachine
 //! @brief  Logging utilities for unit tests.
 //!
 
-#include "Logging.h"
+#include "log_message.h"
 
-#include "CurrentTest.h"
-#include "System.h"
+#include "current_test.h"
+#include "system.h"
 
 // KM.Common
 #include <KM/StringViewUtils.h>

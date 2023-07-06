@@ -1,12 +1,12 @@
 //!
-//! @file   Registration.cc
+//! @file   registration.cc
 //! @author KanjiMachine
 //! @brief  Test registration utility.
 //!
 
-#include "Registration.h"
+#include "registration.h"
 
-#include "State.h"
+#include "state.h"
 
 // KM.Common
 #include <KM/StringViewUtils.h>

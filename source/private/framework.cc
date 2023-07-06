@@ -1,12 +1,12 @@
 //!
-//! @file   TestFramework.cc
+//! @file   framework.cc
 //! @author KanjiMachine
 //! @brief  Unit tests test framework.
 //!
 
-#include "TestFramework.h"
+#include "framework.h"
 
-#include "CurrentTest.h"
+#include "current_test.h"
 
 namespace km::test
 {

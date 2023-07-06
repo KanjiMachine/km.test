@@ -35,8 +35,8 @@ set(KM_EXPORT_NAMESPACE "KM::")
 # The CMake files will be installed under this prefix.
 set(KM_CMAKE_INSTALL_PREFIX "lib/cmake/${PROJECT_NAME}")
 
-add_subdirectory("Source")
-add_subdirectory("ConsoleRunner")
+add_subdirectory("source")
+add_subdirectory("console_runner")
 
 # Configure the package config file.
 km_generate_package_config()

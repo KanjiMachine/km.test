@@ -1,14 +1,14 @@
 //!
-//! @file   Test.cc
+//! @file   test.cc
 //! @author KanjiMachine
 //! @brief  Unit test object.
 //!
 
-#include "Test.h"
+#include "test.h"
 
-#include "CurrentTest.h"
-#include "Module.h"
-#include "State.h"
+#include "current_test.h"
+#include "module.h"
+#include "state.h"
 
 // KM.Common
 #include <KM/StringViewUtils.h>

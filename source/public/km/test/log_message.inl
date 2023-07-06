@@ -1,12 +1,12 @@
 //!
-//! @file   KM/Test/Logging.inl
+//! @file   km/test/log_message.inl
 //! @author KanjiMachine
 //! @brief  Logging utilities for unit tests.
 //!
 
 #pragma once
 
-#include "Logging.h"
+#include "log_message.h"
 
 // C++
 #include <utility>

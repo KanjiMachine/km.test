@@ -9,7 +9,7 @@
 #include <KM/StringViewUtils.h>
 
 // KM.Test
-#include <KM/Test/System.h>
+#include <km/test/system.h>
 
 // C++
 #include <algorithm>

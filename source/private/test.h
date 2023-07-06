@@ -1,13 +1,13 @@
 //!
-//! @file   Test.h
+//! @file   test.h
 //! @author KanjiMachine
 //! @brief  Unit test object.
 //!
 
 #pragma once
 
-#include "Registration.h"
-#include "System.h"
+#include "registration.h"
+#include "system.h"
 
 // KM.Common
 #include <KM/StringView.h>

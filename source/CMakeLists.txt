@@ -13,13 +13,13 @@ set_target_properties(
 )
 
 # Make public headers accessible internally without the public prefix.
-set(PUBLIC_PREFIX "Public/KM/Test")
-set(PRIVATE_PREFIX "Private")
+set(PUBLIC_PREFIX "public/km/test")
+set(PRIVATE_PREFIX "private")
 target_include_directories(
 	km_test
 	INTERFACE
-		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Public>"
-		"$<INSTALL_INTERFACE:Public>"
+		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/public>"
+		"$<INSTALL_INTERFACE:public>"
 	PRIVATE
 		"${PUBLIC_PREFIX}"
 		"${PRIVATE_PREFIX}"
@@ -80,31 +80,32 @@ endif()
 # Public sources.
 set(
 	PUBLIC_SOURCES
-	"IScanPolicy.h"
-	"Logging.h"
-	"Logging.inl"
-	"Registration.h"
-	"System.h"
-	"System.inl"
-	"TestFramework.h"
-	"TestFramework.inl"
+	"framework.h"
+	"framework.inl"
+	"scan_policy.h"
+	"log_message.h"
+	"log_message.inl"
+	"registration.h"
+	"system.h"
+	"system.inl"
 )
 list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 
+# Private sources.
 set(
 	PRIVATE_SOURCES
-	"CurrentTest.cc"
-	"CurrentTest.h"
-	"Logging.cc"
-	"Module.cc"
-	"Module.h"
-	"Registration.cc"
-	"State.cc"
-	"State.h"
-	"System.cc"
-	"Test.cc"
-	"Test.h"
-	"TestFramework.cc"
+	"current_test.cc"
+	"current_test.h"
+	"framework.cc"
+	"log_message.cc"
+	"module.cc"
+	"module.h"
+	"registration.cc"
+	"state.cc"
+	"state.h"
+	"system.cc"
+	"test.cc"
+	"test.h"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
@@ -112,7 +113,7 @@ target_sources(
 	km_test
 
 	PUBLIC FILE_SET HEADERS
-	BASE_DIRS "Public"
+	BASE_DIRS "public"
 	FILES ${PUBLIC_SOURCES}
 
 	PRIVATE

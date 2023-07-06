@@ -1,14 +1,14 @@
 //!
-//! @file   System.cc
+//! @file   system.cc
 //! @author KanjiMachine
 //! @brief  Unit tests system and API for runners.
 //!
 
-#include "System.h"
+#include "system.h"
 
-#include "Module.h"
-#include "State.h"
-#include "Test.h"
+#include "module.h"
+#include "state.h"
+#include "test.h"
 
 // KM.Common
 #include <KM/StringViewUtils.h>

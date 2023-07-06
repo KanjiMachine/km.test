@@ -1,13 +1,13 @@
 //!
-//! @file   KM/Test/TestFramework.h
+//! @file   km/test/framework.h
 //! @author KanjiMachine
 //! @brief  Unit tests test framework.
 //!
 
 #pragma once
 
-#include "Logging.h"
-#include "Registration.h"
+#include "log_message.h"
+#include "registration.h"
 
 // KM.Common
 #include <KM/StringView.h>
@@ -76,4 +76,4 @@ KM_TEST_API bool isFailed();
 #define KM_TEST_REQUIRED(T_CHECK) \
   KM_TEST_REQUIRED_(T_CHECK)
 
-#include "TestFramework.inl"
+#include "framework.inl"

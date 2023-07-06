@@ -1,10 +1,10 @@
 //!
-//! @file   Module.cc
+//! @file   module.cc
 //! @author KanjiMachine
 //! @brief  Binary module containing tests definitions.
 //!
 
-#include "Module.h"
+#include "module.h"
 
 // KM.Common
 #include <KM/ScopedValue.h>

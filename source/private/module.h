@@ -1,12 +1,12 @@
 //!
-//! @file   Module.h
+//! @file   module.h
 //! @author KanjiMachine
 //! @brief  Binary module containing tests definitions.
 //!
 
 #pragma once
 
-#include "System.h"
+#include "system.h"
 
 // KM.Common
 #include <KM/StringView.h>

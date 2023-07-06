@@ -1,10 +1,10 @@
 //!
-//! @file   CurrentTest.cc
+//! @file   current_test.cc
 //! @author KanjiMachine
 //! @brief  Per-thread info about the current test.
 //!
 
-#include "CurrentTest.h"
+#include "current_test.h"
 
 namespace km::test::detail_test
 {

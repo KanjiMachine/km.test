@@ -1,13 +1,13 @@
 //!
-//! @file   CurrentTest.h
+//! @file   current_test.h
 //! @author KanjiMachine
 //! @brief  Per-thread info about the current test.
 //!
 
 #pragma once
 
-#include "System.h"
-#include "Test.h"
+#include "system.h"
+#include "test.h"
 
 // KM.Common
 #include <KM/StringView.h>

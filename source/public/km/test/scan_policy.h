@@ -1,5 +1,5 @@
 //!
-//! @file   KM/Test/IScanPolicy.h
+//! @file   km/test/scan_policy.h
 //! @author KanjiMachine
 //! @brief  Unit test module scanning policy.
 //!

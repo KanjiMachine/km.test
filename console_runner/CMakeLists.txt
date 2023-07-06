@@ -10,7 +10,7 @@ set_target_properties(
 )
 
 # Make project headers accessible by specifying their path from the source directory.
-set(PRIVATE_PREFIX "Private")
+set(PRIVATE_PREFIX "private")
 target_include_directories(
 	km_test_console_runner
 	PRIVATE

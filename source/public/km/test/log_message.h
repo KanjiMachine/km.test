@@ -1,5 +1,5 @@
 //!
-//! @file   KM/Test/Logging.h
+//! @file   km/test/log_message.h
 //! @author KanjiMachine
 //! @brief  Logging utilities for unit tests.
 //!
@@ -181,4 +181,4 @@ private:
 void swap(LogMessage& t_left, LogMessage& t_right) noexcept;
 }
 
-#include "Logging.inl"
+#include "log_message.inl"

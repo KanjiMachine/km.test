@@ -1,14 +1,14 @@
 //!
-//! @file   State.h
+//! @file   state.h
 //! @author KanjiMachine
 //! @brief  Unit tests system state.
 //!
 
 #pragma once
 
-#include "IScanPolicy.h"
-#include "Registration.h"
-#include "System.h"
+#include "scan_policy.h"
+#include "registration.h"
+#include "system.h"
 
 // C++
 #include <filesystem>

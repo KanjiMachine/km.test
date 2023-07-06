@@ -1,12 +1,12 @@
 //!
-//! @file   KM/Test/TestFramework.inl
+//! @file   km/test/framework.inl
 //! @author KanjiMachine
 //! @brief  Unit tests test framework.
 //!
 
 #pragma once
 
-#include "TestFramework.h"
+#include "framework.h"
 
 // KM.Common
 #include <KM/MacroUtils.h>

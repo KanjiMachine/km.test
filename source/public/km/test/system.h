@@ -1,12 +1,12 @@
 //!
-//! @file   KM/Test/System.h
+//! @file   km/test/system.h
 //! @author KanjiMachine
 //! @brief  Unit tests system and API for runners.
 //!
 
 #pragma once
 
-#include "IScanPolicy.h"
+#include "scan_policy.h"
 
 // KM.Common
 #include <KM/Id.h>
@@ -146,4 +146,4 @@ void scanDirectory(ConstStringView t_directory);
 KM_TEST_API void reset();
 }
 
-#include "System.inl"
+#include "system.inl"
