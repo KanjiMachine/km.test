@@ -1,12 +1,12 @@
-find_package(KM.Common REQUIRED)
+find_package(km.common REQUIRED)
 
 add_executable(km_test_console_runner)
 
 set_target_properties(
 	km_test_console_runner PROPERTIES
-	PROJECT_LABEL "Test Console Runner"
-	FOLDER "KM/Tools"
-	OUTPUT_NAME "KM.Test.ConsoleRunner"
+	PROJECT_LABEL "km.test console runner"
+	FOLDER "km/Tools"
+	OUTPUT_NAME "km.test.console_runner"
 )
 
 # Make project headers accessible by specifying their path from the source directory.
@@ -20,7 +20,7 @@ target_include_directories(
 target_link_libraries(
 	km_test_console_runner
 	PRIVATE
-		KM::Common
+		km::common
 		km_test
 )
 
@@ -47,7 +47,7 @@ source_group(
 
 # Provide a public alias that can be used to reference this target.
 # We do this because the target is not exported with an export file.
-add_executable("${KM_EXPORT_NAMESPACE}Test::ConsoleRunner" ALIAS km_test_console_runner)
+add_executable("${KM_EXPORT_NAMESPACE}test::console_runner" ALIAS km_test_console_runner)
 
 add_dependencies(
 	km_test_console_runner

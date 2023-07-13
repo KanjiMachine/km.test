@@ -6,378 +6,380 @@
 
 #include "log_message.h"
 
-#include "current_test.h"
-#include "system.h"
-
-// KM.Common
-#include <KM/StringViewUtils.h>
-
 // C++
 #include <cstdio>
 #include <iomanip>
 #include <sstream>
 
+// km.common
+#include <km/string_view_utils.h>
+
+#include "current_test.h"
+#include "system.h"
+
 namespace km::test
 {
-struct LogMessage::Private
+
+struct log_message::state
 {
-  std::stringstream buffer;
+	std::stringstream buffer;
 };
 
-LogMessage::LogMessage() :
-  m_pPrivate(new Private{})
+log_message::log_message() :
+	m_state(new state{})
 {
-  detail_test::CurrentTest const* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-  if (pCurrentTest)
-  {
-    // Apply the current indentation settings.
-    m_pPrivate->buffer << std::setw(pCurrentTest->logIndentLevel * 2) << std::setfill(' ') << "";
-  }
+	detail_test::_current_test const* const info = detail_test::current_test.get();
+	if (info)
+	{
+		// Apply the current indentation settings.
+		m_state->buffer << std::setw(info->log_indent_level * 2) << std::setfill(' ') << "";
+	}
 }
 
-LogMessage::LogMessage(LogMessage&& t_other) noexcept :
-  m_pPrivate(std::exchange(t_other.m_pPrivate, nullptr))
+log_message::log_message(log_message&& t_other) noexcept :
+	m_state(std::exchange(t_other.m_state, nullptr))
 {
 }
 
-LogMessage::~LogMessage()
+log_message::~log_message()
 {
-  if (m_pPrivate)
-  {
-    detail_test::CurrentTest const* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-    if (pCurrentTest)
-    {
-      pCurrentTest->runner.OnLog(pCurrentTest->testId, toConstStringView(m_pPrivate->buffer.str()));
-    }
-    delete m_pPrivate;
-  }
+	if (m_state)
+	{
+		detail_test::_current_test const* const info = detail_test::current_test.get();
+		if (info)
+		{
+			info->current_runner.on_log(info->current_test_id, to_const_string_view(m_state->buffer.str()));
+		}
+		delete m_state;
+	}
 }
 
-LogMessage& LogMessage::operator=(LogMessage t_other) noexcept
+log_message& log_message::operator=(log_message t_other) noexcept
 {
-  Swap(t_other);
-  return *this;
+	swap(t_other);
+	return *this;
 }
 
-void LogMessage::Swap(LogMessage& t_other) noexcept
+void log_message::swap(log_message& t_other) noexcept
 {
-  using std::swap;
-  swap(m_pPrivate, t_other.m_pPrivate);
+	using std::swap;
+	swap(m_state, t_other.m_state);
 }
 
-LogMessage& LogMessage::operator()(char const* t_szFormatString, ...) &
+log_message& log_message::operator()(char const* t_string, ...) &
 {
-  std::va_list args;
-  va_start(args, t_szFormatString);
-  Insert(t_szFormatString, args);
-  va_end(args);
-  return *this;
+	std::va_list args;
+	va_start(args, t_string);
+	insert(t_string, args);
+	va_end(args);
+	return *this;
 }
 
-LogMessage LogMessage::operator()(char const* t_szFormatString, ...) &&
+log_message log_message::operator()(char const* t_string, ...) &&
 {
-  std::va_list args;
-  va_start(args, t_szFormatString);
-  Insert(t_szFormatString, args);
-  va_end(args);
-  return std::move(*this);
+	std::va_list args;
+	va_start(args, t_string);
+	insert(t_string, args);
+	va_end(args);
+	return std::move(*this);
 }
 
-LogMessage& LogMessage::operator()(char const* t_szFormatString, std::va_list t_formatArgs) &
+log_message& log_message::operator()(char const* t_string, std::va_list t_args) &
 {
-  Insert(t_szFormatString, t_formatArgs);
-  return *this;
+	insert(t_string, t_args);
+	return *this;
 }
 
-LogMessage LogMessage::operator()(char const* t_szFormatString, std::va_list t_formatArgs) &&
+log_message log_message::operator()(char const* t_string, std::va_list t_args) &&
 {
-  return std::move(operator()(t_szFormatString, t_formatArgs));
+	return std::move(operator()(t_string, t_args));
 }
 
-LogMessage& LogMessage::operator<<(unsigned int t_value) &
+log_message& log_message::operator<<(unsigned int t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(unsigned int t_value) &&
+log_message log_message::operator<<(unsigned int t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(unsigned char t_value) &
+log_message& log_message::operator<<(unsigned char t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(unsigned char t_value) &&
+log_message log_message::operator<<(unsigned char t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(unsigned short t_value) &
+log_message& log_message::operator<<(unsigned short t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(unsigned short t_value) &&
+log_message log_message::operator<<(unsigned short t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(unsigned long t_value) &
+log_message& log_message::operator<<(unsigned long t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(unsigned long t_value) &&
+log_message log_message::operator<<(unsigned long t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(unsigned long long t_value) &
+log_message& log_message::operator<<(unsigned long long t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(unsigned long long t_value) &&
+log_message log_message::operator<<(unsigned long long t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(signed int t_value) &
+log_message& log_message::operator<<(signed int t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(signed int t_value) &&
+log_message log_message::operator<<(signed int t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(signed char t_value) &
+log_message& log_message::operator<<(signed char t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(signed char t_value) &&
+log_message log_message::operator<<(signed char t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(signed short t_value) &
+log_message& log_message::operator<<(signed short t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(signed short t_value) &&
+log_message log_message::operator<<(signed short t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(signed long t_value) &
+log_message& log_message::operator<<(signed long t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(signed long t_value) &&
+log_message log_message::operator<<(signed long t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(signed long long t_value) &
+log_message& log_message::operator<<(signed long long t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(signed long long t_value) &&
+log_message log_message::operator<<(signed long long t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(char t_value) &
+log_message& log_message::operator<<(char t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(char t_value) &&
+log_message log_message::operator<<(char t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(bool t_value) &
+log_message& log_message::operator<<(bool t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(bool t_value) &&
+log_message log_message::operator<<(bool t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(float t_value) &
+log_message& log_message::operator<<(float t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(float t_value) &&
+log_message log_message::operator<<(float t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(double t_value) &
+log_message& log_message::operator<<(double t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(double t_value) &&
+log_message log_message::operator<<(double t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(long double t_value) &
+log_message& log_message::operator<<(long double t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(long double t_value) &&
+log_message log_message::operator<<(long double t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(char const* t_szValue) &
+log_message& log_message::operator<<(char const* t_value) &
 {
-  Insert(toStringView(t_szValue));
-  return *this;
+	insert(to_string_view(t_value));
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(char const* t_szValue) &&
+log_message log_message::operator<<(char const* t_value) &&
 {
-  return std::move(operator<<(t_szValue));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(std::string const& t_value) &
+log_message& log_message::operator<<(std::string const& t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(std::string const& t_value) &&
+log_message log_message::operator<<(std::string const& t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(StringView t_value) &
+log_message& log_message::operator<<(string_view t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(StringView t_value) &&
+log_message log_message::operator<<(string_view t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(ConstStringView t_value) &
+log_message& log_message::operator<<(const_string_view t_value) &
 {
-  Insert(t_value);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(ConstStringView t_value) &&
+log_message log_message::operator<<(const_string_view t_value) &&
 {
-  return std::move(operator<<(t_value));
+	return std::move(operator<<(t_value));
 }
 
-LogMessage& LogMessage::operator<<(void const* t_pValue) &
+log_message& log_message::operator<<(void const* t_value) &
 {
-  Insert(t_pValue);
-  return *this;
+	insert(t_value);
+	return *this;
 }
 
-LogMessage LogMessage::operator<<(void const* t_pValue) &&
+log_message log_message::operator<<(void const* t_value) &&
 {
-  return std::move(operator<<(t_pValue));
+	return std::move(operator<<(t_value));
 }
 
-void LogMessage::Insert(char const* t_szFormatString, std::va_list t_formatArgs)
+void log_message::insert(char const* t_string, std::va_list t_args)
 {
-  if (m_pPrivate)
-  {
-    std::va_list args;
+	if (m_state)
+	{
+		std::va_list args;
 
-    va_copy(args, t_formatArgs);
-    int const count = std::vsnprintf(nullptr, 0, t_szFormatString, args);
-    va_end(args);
+		va_copy(args, t_args);
+		int const count = std::vsnprintf(nullptr, 0, t_string, args);
+		va_end(args);
 
-    if (count > 0)
-    {
-      std::size_t const bufferSize = std::size_t(count) + 1;
-      std::unique_ptr<char[]> pBuffer = std::make_unique<char[]>(bufferSize);
+		if (count > 0)
+		{
+			std::size_t const buffer_size = std::size_t(count) + 1;
+			std::unique_ptr<char[]> buffer = std::make_unique<char[]>(buffer_size);
 
-      va_copy(args, t_formatArgs);
-      std::vsnprintf(pBuffer.get(), bufferSize, t_szFormatString, args);
-      va_end(args);
+			va_copy(args, t_args);
+			std::vsnprintf(buffer.get(), buffer_size, t_string, args);
+			va_end(args);
 
-      m_pPrivate->buffer.write(pBuffer.get(), count);
-    }
-  }
+			m_state->buffer.write(buffer.get(), count);
+		}
+	}
 }
 
-void LogMessage::Insert(CustomInserter t_fnInserter, void const* t_pInserterState)
+void log_message::insert(custom_inserter t_inserter, void const* t_state)
 {
-  if (m_pPrivate)
-  {
-    t_fnInserter(m_pPrivate->buffer, t_pInserterState);
-  }
+	if (m_state)
+	{
+		t_inserter(m_state->buffer, t_state);
+	}
 }
 
 template<typename T>
-void LogMessage::Insert(T const& t_value)
+void log_message::insert(T const& t_value)
 {
-  if (m_pPrivate)
-  {
-    m_pPrivate->buffer << t_value;
-  }
+	if (m_state)
+	{
+		m_state->buffer << t_value;
+	}
 }
 
-LogIndent::LogIndent(std::size_t t_indentLevel) :
-  m_indentLevel(0)
+log_indent::log_indent(std::size_t t_indent_level) :
+	m_indent_level{ 0 }
 {
-  if (t_indentLevel > 0)
-  {
-    detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-    if (pCurrentTest)
-    {
-      m_indentLevel = t_indentLevel;
-      pCurrentTest->logIndentLevel += t_indentLevel;
-    }
-  }
+	if (t_indent_level > 0)
+	{
+		detail_test::_current_test* const info = detail_test::current_test.get();
+		if (info)
+		{
+			m_indent_level = t_indent_level;
+			info->log_indent_level += t_indent_level;
+		}
+	}
 }
 
-LogIndent::~LogIndent()
+log_indent::~log_indent()
 {
-  if (m_indentLevel > 0)
-  {
-    detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-    if (pCurrentTest)
-    {
-      pCurrentTest->logIndentLevel -= m_indentLevel;
-    }
-  }
+	if (m_indent_level > 0)
+	{
+		detail_test::_current_test* const info = detail_test::current_test.get();
+		if (info)
+		{
+			info->log_indent_level -= m_indent_level;
+		}
+	}
 }
+
 }

@@ -6,33 +6,35 @@
 
 #pragma once
 
-#include "log_message.h"
-
 // C++
 #include <utility>
 
+#include "log_message.h"
+
 namespace km::test
 {
+
 template<typename T>
-LogMessage& LogMessage::operator<<(T const& t_object) &
+log_message& log_message::operator<<(T const& t_object) &
 {
-  Insert(
-    [](std::ostream& t_stream, void const* t_pInserterState)
-    {
-      t_stream << *static_cast<T const*>(t_pInserterState);
-    },
-    &t_object);
-  return *this;
+	insert(
+		[](std::ostream& t_stream, void const* t_state)
+		{
+			t_stream << *static_cast<T const*>(t_state);
+		},
+		&t_object);
+	return *this;
 }
 
 template<typename T>
-LogMessage LogMessage::operator<<(T const& t_object) &&
+log_message log_message::operator<<(T const& t_object) &&
 {
-  return std::move(operator<<(t_object));
+	return std::move(operator<<(t_object));
 }
 
-inline void swap(LogMessage& t_left, LogMessage& t_right) noexcept
+inline void swap(log_message& t_left, log_message& t_right) noexcept
 {
-  t_left.Swap(t_right);
+	t_left.swap(t_right);
 }
+
 }

@@ -6,79 +6,76 @@
 
 #pragma once
 
-#include "registration.h"
-#include "system.h"
-
-// KM.Common
-#include <KM/StringView.h>
-
 // C++
 #include <cstdint>
 #include <memory>
 #include <string>
 
-namespace km::test
-{
-struct ILogDevice;
-}
+// km.common
+#include <km/string_view.h>
+
+#include "registration.h"
+#include "system.h"
 
 namespace km::test::detail_test
 {
+
 //! @brief Class that describes and executes a test.
-//! Test IDs are tied to the object's identity, so this class is neither copyable nor movable.
-class Test
+//! test IDs are tied to the object's identity, so this class is neither copyable nor movable.
+class test
 {
 public:
-  Test(ConstStringView t_testName, ModuleId t_owningModuleId);
-  Test(Test const&) = delete;
-  Test(Test&&) = delete;
+	test(const_string_view t_test_name, module_id t_owning_module_id);
+	test(test const&) = delete;
+	test(test&&) = delete;
 
-  //! @brief Get the ID of this test.
-  //! @return The ID of this test.
-  TestId GetId() const noexcept;
+	//! @brief Get the ID of this test.
+	//! @return The ID of this test.
+	test_id get_id() const noexcept;
 
-  //! @brief Get the name of this test.
-  //! @return The name of this test.
-  const std::string& GetName() const noexcept { return m_name; }
+	//! @brief Get the name of this test.
+	//! @return The name of this test.
+	const std::string& get_name() const noexcept { return m_name; }
 
-  //! @brief Get the ID of the module that owns this test.
-  //! @return The ID of the module that owns this test.
-  ModuleId GetOwningModuleId() const noexcept { return m_owningModuleId; }
+	//! @brief Get the ID of the module that owns this test.
+	//! @return The ID of the module that owns this test.
+	module_id get_owning_module_id() const noexcept { return m_owning_module_id; }
 
-  //! @brief Update the executor function for this test.
-  //! Once set, an executor function cannot be changed until ClearExecutor() is called.
-  //! @param t_fnExecutor The new executor function.
-  //! @return true if the executor function was updated successfully; false otherwise.
-  bool UpdateExecutor(FnExecutor t_fnExecutor) noexcept;
+	//! @brief Update the executor function for this test.
+	//! Once set, an executor function cannot be changed until clear_executor() is called.
+	//! @param t_executor The new executor function.
+	//! @return true if the executor function was updated successfully; false otherwise.
+	bool update_executor(executor_callback t_executor) noexcept;
 
-  //! @brief Clear the executor function set on this test.
-  //! This function is called when the module that owns the test is unloaded, causing the executor function to not be available anymore.
-  void ClearExecutor() noexcept;
+	//! @brief Clear the executor function set on this test.
+	//! This function is called when the module that owns the test is unloaded, causing the executor function to not be available anymore.
+	void clear_executor() noexcept;
 
-  //! @brief Run this test.
-  //! The module that owns this test will be loaded automatically if necessary.
-  //! @param t_workingDir The working directory for the test.
-  //! @param t_runner The runner that handles the test.
-  void Run(ConstStringView t_workingDir, IRunner& t_runner);
+	//! @brief Run this test.
+	//! The module that owns this test will be loaded automatically if necessary.
+	//! @param t_work_dir The working directory for the test.
+	//! @param t_runner The runner that handles the test.
+	void run(const_string_view t_work_dir, runner& t_runner);
 
-  Test& operator=(Test const&) = delete;
-  Test& operator=(Test&&) = delete;
-
-private:
-  //! @brief Load the module that owns this test, if not already loaded.
-  //! Loading the module ensures that the executor function is properly set.
-  //! @param t_runner The runner that handles the test.
-  void LoadOwningModule(IRunner& t_runner);
+	test& operator=(test const&) = delete;
+	test& operator=(test&&) = delete;
 
 private:
-  //! @brief The name of the test.
-  //! Tests must have an unique name.
-  //! Empty names are not allowed.
-  //! The character '/' allows to organize tests into categories and reduce the risk of colliding names.
-  std::string m_name;
-  //! @brief The ID of the module that owns this test.
-  ModuleId m_owningModuleId;
-  //! @brief Function that executes the test.
-  FnExecutor m_fnExecutor;
+	//! @brief Load the module that owns this test, if not already loaded.
+	//! Loading the module ensures that the executor function is properly set.
+	//! @param t_runner The runner that handles the test.
+	void load_owning_module(runner& t_runner);
+
+private:
+	//! @brief The name of the test.
+	//! Tests must have an unique name.
+	//! Empty names are not allowed.
+	//! The character '/' allows to organize tests into categories and reduce the risk of colliding names.
+	std::string m_name;
+	//! @brief The ID of the module that owns this test.
+	module_id m_owning_module_id;
+	//! @brief Function that executes the test.
+	executor_callback m_executor;
 };
+
 }

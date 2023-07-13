@@ -10,54 +10,56 @@
 
 namespace km::test
 {
-LogMessage log()
+
+log_message log()
 {
-  return LogMessage{};
+	return log_message{};
 }
 
-void log(char const* t_szFormatMessage, ...)
+void log(char const* t_message, ...)
 {
-  std::va_list formatArgs;
-  va_start(formatArgs, t_szFormatMessage);
-  logv(t_szFormatMessage, formatArgs);
-  va_end(formatArgs);
+	std::va_list args;
+	va_start(args, t_message);
+	logv(t_message, args);
+	va_end(args);
 }
 
-void logv(char const* t_szFormatMessage, std::va_list t_formatArgs)
+void logv(char const* t_message, std::va_list t_args)
 {
-  LogMessage{}(t_szFormatMessage, t_formatArgs);
+	log_message{}(t_message, t_args);
 }
 
-ConstStringView dir()
+const_string_view dir()
 {
-  detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-  if (pCurrentTest)
-  {
-    return pCurrentTest->workingDir;
-  }
+	detail_test::_current_test* const info = detail_test::current_test.get();
+	if (info)
+	{
+		return info->work_dir;
+	}
 
-  return {};
+	return {};
 }
 
-void failure(ConstStringView t_fileName, int t_lineNumber)
+void failure(const_string_view t_file_name, int t_line_number)
 {
-  detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-  if (pCurrentTest)
-  {
-    pCurrentTest->result.isSuccessful = false;
-    pCurrentTest->result.failureFileName = t_fileName;
-    pCurrentTest->result.failureLineNumber = t_lineNumber;
-  }
+	detail_test::_current_test* const info = detail_test::current_test.get();
+	if (info)
+	{
+		info->current_result.succeeded = false;
+		info->current_result.failure_file_name = t_file_name;
+		info->current_result.failure_line_number = t_line_number;
+	}
 }
 
-bool isFailed()
+bool is_failed()
 {
-  detail_test::CurrentTest* const pCurrentTest = detail_test::tl_pCurrentTest.get();
-  if (pCurrentTest)
-  {
-    return !pCurrentTest->result.isSuccessful;
-  }
+	detail_test::_current_test* const info = detail_test::current_test.get();
+	if (info)
+	{
+		return !info->current_result.succeeded;
+	}
 
-  return false;
+	return false;
 }
+
 }

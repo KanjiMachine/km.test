@@ -1,33 +1,35 @@
 //!
 //! @file   registration.cc
 //! @author KanjiMachine
-//! @brief  Test registration utility.
+//! @brief  test registration utility.
 //!
 
 #include "registration.h"
 
-#include "state.h"
+// km.common
+#include <km/string_view_utils.h>
 
-// KM.Common
-#include <KM/StringViewUtils.h>
+#include "state.h"
 
 namespace km::test
 {
-Registration::Registration(ConstStringView t_testName, FnExecutor t_fnTestExecutor) :
-  m_testName{}
+
+registration::registration(const_string_view t_test_name, executor_callback t_executor) :
+	m_test_name{}
 {
-  if (detail_test::s_pState && detail_test::s_pState->RegisterTest(t_testName, t_fnTestExecutor).IsValid())
-  {
-    m_testName = toStdString(t_testName);
-  }
+	if (detail_test::state && detail_test::state->register_test(t_test_name, t_executor).is_valid())
+	{
+		m_test_name = to_std_string(t_test_name);
+	}
 }
 
-Registration::~Registration()
+registration::~registration()
 {
-  // Unregister the test if it was registered before.
-  if (!m_testName.empty() && detail_test::s_pState)
-  {
-    detail_test::s_pState->UnregisterTest(toConstStringView(m_testName));
-  }
+	// Unregister the test if it was registered before.
+	if (!m_test_name.empty() && detail_test::state)
+	{
+		detail_test::state->unregister_test(to_const_string_view(m_test_name));
+	}
 }
+
 }

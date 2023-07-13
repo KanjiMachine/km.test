@@ -1,4 +1,4 @@
-find_package(KM.Common REQUIRED)
+find_package(km.common REQUIRED)
 
 add_library(km_test)
 
@@ -6,10 +6,10 @@ km_define_api_macro(km_test KM_TEST_API)
 
 set_target_properties(
 	km_test PROPERTIES
-	PROJECT_LABEL "Test"
-	FOLDER "KM"
-	OUTPUT_NAME "KM.Test"
-	EXPORT_NAME "Test"
+	PROJECT_LABEL "test"
+	FOLDER "km"
+	OUTPUT_NAME "km.test"
+	EXPORT_NAME "test"
 )
 
 # Make public headers accessible internally without the public prefix.
@@ -28,7 +28,7 @@ target_include_directories(
 target_link_libraries(
 	km_test
 	PUBLIC
-		KM::Common
+		km::common
 )
 
 # Determine how we're going to (un)load binary test modules at runtime.

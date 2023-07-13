@@ -6,13 +6,14 @@
 
 #include "module.h"
 
-// KM.Common
-#include <KM/ScopedValue.h>
-#include <KM/StringViewUtils.h>
-
 // C++
 #include <filesystem>
 
+// km.common
+#include <km/scoped_value.h>
+#include <km/string_view_utils.h>
+
+// Platform-specific includes
 #if MODULE_LOAD_USE_WINAPI
 // WinApi implementation
 # include <Windows.h>
@@ -24,160 +25,177 @@
 // POSIX implementation
 # include <dlfcn.h>
 #else
-# error "Module::Load() and Module::Unload() require a dynamic linking facility to (un)load binary modules, but the current platform is not supported."
+# error "module::load() and module::unload() require a dynamic linking facility to (un)load binary modules, but the current platform is not supported."
 #endif
 
 namespace km::test::detail_test
 {
-namespace detail_Module
+
+namespace detail_module
 {
-static ModuleId s_currentModuleId;
+
+static module_id current_module_id;
 
 #if MODULE_LOAD_USE_WINAPI
 namespace
 {
+
 //! @brief Helper class that wraps calls to SetErrorMode in a RAII fashion.
-class ErrorModeScope
+class error_mode_scope
 {
 public:
-  explicit ErrorModeScope(UINT t_newErrorMode) :
-    m_previousErrorMode(::SetErrorMode(t_newErrorMode))
-  {
-  }
+	explicit error_mode_scope(UINT t_new_error_mode) :
+		m_previous_error_mode(::SetErrorMode(t_new_error_mode))
+	{
+	}
 
-  ~ErrorModeScope()
-  {
-    ::SetErrorMode(m_previousErrorMode);
-  }
+	~error_mode_scope()
+	{
+		::SetErrorMode(m_previous_error_mode);
+	}
 
 private:
-  UINT m_previousErrorMode;
+	UINT m_previous_error_mode;
 };
+
 }
 #endif
 
-void* load(char const* t_szModuleFilePath)
+void* load(char const* t_module_file_path)
 {
 #if MODULE_LOAD_USE_WINAPI
+
 # if MODULE_LOAD_CYGWIN_WITH_WINAPI
-  // Perform conversion from Cygwin path to Windows path, as ::LoadLibraryEx() expects a Windows path.
-  ssize_t const pathLength = ::cygwin_conv_path(CCP_POSIX_TO_WIN_A | CCP_ABSOLUTE, t_szModuleFilePath, nullptr, 0);
-  if (pathLength < 0)
-  {
-    // An error occurred.
-    return nullptr;
-  }
 
-  std::unique_ptr<char[]> const pModuleFileWindowsPath = std::make_unique<char[]>(pathLength);
-  if (::cygwin_conv_path(CCP_POSIX_TO_WIN_A | CCP_ABSOLUTE, t_szModuleFilePath, pModuleFileWindowsPath.get(), pathLength) < 0)
-  {
-    // An error occurred.
-    return nullptr;
-  }
+	// Perform conversion from Cygwin path to Windows path, as ::LoadLibraryEx() expects a Windows path.
+	::ssize_t const path_length = ::cygwin_conv_path(CCP_POSIX_TO_WIN_A | CCP_ABSOLUTE, t_module_file_path, nullptr, 0);
+	if (path_length < 0)
+	{
+		// An error occurred.
+		return nullptr;
+	}
 
-  // Replace t_szModuleFilePath with the converted one.
-  t_szModuleFilePath = pModuleFileWindowsPath.get();
+	std::unique_ptr<char[]> const module_file_windows_path = std::make_unique<char[]>(path_length);
+	if (::cygwin_conv_path(CCP_POSIX_TO_WIN_A | CCP_ABSOLUTE, t_module_file_path, module_file_windows_path.get(), path_length) < 0)
+	{
+		// An error occurred.
+		return nullptr;
+	}
+
+	// Replace t_module_file_path with the converted one.
+	t_module_file_path = module_file_windows_path.get();
+
 # endif
-  // Disable system error dialogs in case of load failure. We don't know if the file we're trying to load is a valid DLL or not.
-  ErrorModeScope const loadLibraryScope(::GetErrorMode() | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
-  // HMODULE is just a pointer.
-  return ::LoadLibraryExA(t_szModuleFilePath, NULL, LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32 | LOAD_LIBRARY_SEARCH_USER_DIRS);
+
+	// Disable system error dialogs in case of load failure. We don't know if the file we're trying to load is a valid DLL or not.
+	error_mode_scope const load_library_scope(::GetErrorMode() | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
+	// HMODULE is just a pointer.
+	return ::LoadLibraryExA(t_module_file_path, NULL, LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32 | LOAD_LIBRARY_SEARCH_USER_DIRS);
+
 #elif MODULE_LOAD_USE_POSIX_DLFCN
-  void* const pHandle = ::dlopen(t_szModuleFilePath, RTLD_LAZY);
-  // Clear errors.
-  dlerror();
-  return pHandle;
+
+	void* const handle = ::dlopen(t_module_file_path, RTLD_LAZY);
+	// Clear errors.
+	dlerror();
+	return handle;
+
 #endif
 }
 
-void unload(void* t_pHandle)
+void unload(void* t_handle)
 {
 #if MODULE_LOAD_USE_WINAPI
-  ErrorModeScope const loadLibraryScope(::GetErrorMode() | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
-  ::FreeLibrary(static_cast<HMODULE>(t_pHandle));
+
+	error_mode_scope const load_library_scope(::GetErrorMode() | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
+	::FreeLibrary(static_cast<HMODULE>(t_handle));
+
 #elif MODULE_LOAD_USE_POSIX_DLFCN
-  ::dlclose(t_pHandle);
-  // Clear errors.
-  dlerror();
+
+	::dlclose(t_handle);
+	// Clear errors.
+	dlerror();
+
 #endif
 }
+
 }
 
-Module::Module(ConstStringView t_modulePath) :
-  m_path{ std::filesystem::absolute(std::filesystem::path{ t_modulePath.GetConstBeginIterator(), t_modulePath.GetConstEndIterator() }).string() },
-  m_pHandle{}
+module::module(const_string_view t_module_path) :
+	m_path{ std::filesystem::absolute(std::filesystem::path{ t_module_path.begin(), t_module_path.end() }).string() },
+	m_handle{}
 {
 }
 
-Module::~Module()
+module::~module()
 {
-  Unload();
+	unload();
 }
 
-ModuleId Module::GetCurrentId() noexcept
+module_id module::get_current_id() noexcept
 {
-  return detail_Module::s_currentModuleId;
+	return detail_module::current_module_id;
 }
 
-ModuleId Module::GetId() const noexcept
+module_id module::get_id() const noexcept
 {
-  return ModuleId{ reinterpret_cast<std::uintptr_t>(this) };
+	return module_id{ reinterpret_cast<std::uintptr_t>(this) };
 }
 
-ConstStringView Module::GetPath() const noexcept
+const_string_view module::get_path() const noexcept
 {
-  return toStringView(m_path);
+	return to_string_view(m_path);
 }
 
-bool Module::IsLoaded() const
+bool module::is_loaded() const
 {
-  return m_pHandle != nullptr;
+	return m_handle != nullptr;
 }
 
-void Module::Load(IRunner* t_pRunner)
+void module::load(runner* t_runner)
 {
-  if (IsLoaded() || m_path.empty())
-  {
-    return;
-  }
+	if (is_loaded() || m_path.empty())
+	{
+		return;
+	}
 
-  if (t_pRunner)
-  {
-    t_pRunner->OnBeforeModuleLoad(GetId());
-  }
+	if (t_runner)
+	{
+		t_runner->on_before_module_load(get_id());
+	}
 
-  {
-    auto const changeCurrentModule = makeScopedValue(detail_Module::s_currentModuleId, GetId());
-    m_pHandle = detail_Module::load(m_path.c_str());
-  }
+	{
+		auto const change_current_module = make_scoped_value(detail_module::current_module_id, get_id());
+		m_handle = detail_module::load(m_path.c_str());
+	}
 
-  if (t_pRunner)
-  {
-    t_pRunner->OnAfterModuleLoad(GetId());
-  }
+	if (t_runner)
+	{
+		t_runner->on_after_module_load(get_id());
+	}
 }
 
-void Module::Unload(IRunner* t_pRunner)
+void module::unload(runner* t_runner)
 {
-  if (!IsLoaded())
-  {
-    return;
-  }
+	if (!is_loaded())
+	{
+		return;
+	}
 
-  if (t_pRunner)
-  {
-    t_pRunner->OnBeforeModuleUnload(GetId());
-  }
+	if (t_runner)
+	{
+		t_runner->on_before_module_unload(get_id());
+	}
 
-  {
-    auto const changeCurrentModule = makeScopedValue(detail_Module::s_currentModuleId, GetId());
-    detail_Module::unload(m_pHandle);
-    m_pHandle = nullptr;
-  }
+	{
+		auto const change_current_module = make_scoped_value(detail_module::current_module_id, get_id());
+		detail_module::unload(m_handle);
+		m_handle = nullptr;
+	}
 
-  if (t_pRunner)
-  {
-    t_pRunner->OnAfterModuleUnload(GetId());
-  }
+	if (t_runner)
+	{
+		t_runner->on_after_module_unload(get_id());
+	}
 }
+
 }

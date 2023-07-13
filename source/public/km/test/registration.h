@@ -1,32 +1,34 @@
 //!
 //! @file   km/test/registration.h
 //! @author KanjiMachine
-//! @brief  Test registration utility.
+//! @brief  test registration utility.
 //!
 
 #pragma once
 
-// KM.Common
-#include <KM/StringView.h>
-
 // C++
 #include <string>
 
+// km.common
+#include <km/string_view.h>
+
 namespace km::test
 {
+
 //! @brief Signature of test executor functions.
-using FnExecutor = void(*)();
+using executor_callback = void(*)();
 
 //! @brief Test registration class.
 //! KM_TEST() employs this class to perform test registration during static initialization.
-class KM_TEST_API Registration
+class KM_TEST_API registration
 {
 public:
-  Registration(ConstStringView t_testName, FnExecutor t_fnTestExecutor);
-  ~Registration();
+	registration(const_string_view t_test_name, executor_callback t_executor);
+	~registration();
 
 private:
-  //! @brief The registered test's name. If it's empty, then the test registration has failed.
-  std::string m_testName;
+	//! @brief The registered test's name. If it's empty, then the test registration has failed.
+	std::string m_test_name;
 };
+
 }
