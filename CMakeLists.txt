@@ -11,33 +11,30 @@ list(APPEND CMAKE_MODULE_PATH "${KM_CMAKE_PATH}")
 project(
 	km.test
 	VERSION 0.1
-	DESCRIPTION "Unit test framework."
+	DESCRIPTION "C++ unit test framework."
 	LANGUAGES CXX
 )
 
-include(km-cmake OPTIONAL RESULT_VARIABLE KM_CMAKE_INCLUDED)
-if(NOT KM_CMAKE_INCLUDED)
+include(km-cmake OPTIONAL)
+if(NOT COMMAND km_cmake_check_version)
 	message(FATAL_ERROR "Failed to include the km-cmake module. Make sure that it has been installed correctly or that KM_CMAKE_PATH points to the directory containing the km.cmake modules.")
 endif()
+km_cmake_check_version(1)
 
+# User-configurable settings.
+
+# OPTION_KM_TEST_CONSOLE_RUNNER
+set(OPTION_KM_TEST_CONSOLE_RUNNER OFF CACHE BOOL "Enable building the km.test console runner.")
+
+# General C++ settings.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 
-# Place all the target outputs in a common directory.
-# This makes things easier when debugging the projects from the IDE because all
-# the built dependencies are in a common place (no need to set PATH for them).
-set(KM_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/output/$<CONFIG>")
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
-set(CMAKE_PDB_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
-# All the exported targets will be prefixed with this namespace.
-set(KM_EXPORT_NAMESPACE "km::")
-# The CMake files will be installed under this prefix.
-set(KM_CMAKE_INSTALL_PREFIX "lib/cmake/${PROJECT_NAME}")
-
 add_subdirectory("source")
-add_subdirectory("console_runner")
 
-# Configure the package config file.
+if(OPTION_KM_TEST_CONSOLE_RUNNER)
+	message(STATUS "Building the test console runner.")
+	add_subdirectory("console_runner")
+endif()
+
 km_generate_package_config()

@@ -9,7 +9,13 @@ set_target_properties(
 	PROJECT_LABEL "test"
 	FOLDER "km"
 	OUTPUT_NAME "km.test"
-	EXPORT_NAME "test"
+	# Custom property that provides the name of the directory that test tools search by default.
+	KM_TEST_DEFAULT_UNIT_TESTS_DIRECTORY_NAME "unit-tests"
+)
+# The property KM_TEST_DEFAULT_UNIT_TESTS_DIRECTORY_NAME must be exported in order to be available for external targets.
+set_property(
+	TARGET km_test
+	APPEND PROPERTY EXPORT_PROPERTIES "KM_TEST_DEFAULT_UNIT_TESTS_DIRECTORY_NAME"
 )
 
 # Make public headers accessible internally without the public prefix.
@@ -19,7 +25,7 @@ target_include_directories(
 	km_test
 	INTERFACE
 		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/public>"
-		"$<INSTALL_INTERFACE:public>"
+		"$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
 	PRIVATE
 		"${PUBLIC_PREFIX}"
 		"${PRIVATE_PREFIX}"
@@ -111,13 +117,11 @@ list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
 target_sources(
 	km_test
-
 	PUBLIC FILE_SET HEADERS
-	BASE_DIRS "public"
-	FILES ${PUBLIC_SOURCES}
-
+		BASE_DIRS "public"
+		FILES ${PUBLIC_SOURCES}
 	PRIVATE
-	${PRIVATE_SOURCES}
+		${PRIVATE_SOURCES}
 )
 
 # Create IDE filters for source files, based on their path.
@@ -132,9 +136,12 @@ source_group(
 	FILES ${PRIVATE_SOURCES}
 )
 
-km_install_target(km_test)
-
 add_dependencies(
 	km_test
 	km_cmake
+)
+
+km_install_target(
+	km_test
+	EXPORT_NAME km::test
 )
