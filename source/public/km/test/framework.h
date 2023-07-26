@@ -53,19 +53,15 @@ KM_TEST_API bool is_failed();
 //! @see KM_TYPED_TEST_INSTANCE().
 //! @param T_TYPED_TEST_ID The ID of the new typed test.
 //! @param T_TEST_NAME The name of this test. It cannot be an empty string and must be unique. Tests can be organized into (nested) categories by separating them with the character '/'.
-#define KM_TYPED_TEST(T_TYPED_TEST_ID, T_TEST_NAME) \
-	KM_TYPED_TEST_(T_TYPED_TEST_ID, T_TEST_NAME)
+//! @param T_TYPE_PARAM_NAME The name of the type parameter that the test can use.
+#define KM_TYPED_TEST(T_TYPED_TEST_ID, T_TEST_NAME, T_TYPE_PARAM_NAME) \
+	KM_TYPED_TEST_(T_TYPED_TEST_ID, T_TEST_NAME, T_TYPE_PARAM_NAME)
 
 //! @brief Define an instance of a typed test with the given type.
 //! @param T_TYPED_TEST_ID The ID of the typed test to "instance".
 //! @param T_TYPE The type to use for the test instance.
 #define KM_TYPED_TEST_INSTANCE(T_TYPED_TEST_ID, T_TYPE) \
 	KM_TYPED_TEST_INSTANCE_(__COUNTER__, T_TYPED_TEST_ID, T_TYPE)
-
-//! @brief Macro that can be used inside a typed test to refer to the typed test's type parameter.
-//! The result of this macro is a type.
-#define KM_TEST_TYPE \
-	KM_TEST_TYPE_
 
 //! @brief Macro that can be used to unconditionally mark the current test as failed.
 //! The execution of the test is aborted.
