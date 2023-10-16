@@ -304,8 +304,22 @@ bool main(int t_argc, char** t_argv)
 	if (options.shuffle)
 	{
 		// Shuffle the tests to randomize the execution order.
-		std::cout << "Shuffling the tests..." << std::endl;
+		std::cout << "The tests will be executed in a random order." << std::endl;
 		std::shuffle(tests.begin(), tests.end(), std::mt19937{ std::random_device{}() });
+	}
+	else
+	{
+		// Sort tests by name, in order to have a stable, reproducible order.
+		// The order is not really lexicographic, but it doesn't really matter as long as it's stable.
+		std::cout << "The tests will be executed in lexicographic-ish order." << std::endl;
+		std::sort(
+			tests.begin(),
+			tests.end(),
+			[](test_id const& t_left, test_id const& t_right)
+			{
+				return get_test_name(t_left) < get_test_name(t_right);
+			}
+		);
 	}
 
 	std::cout << std::endl;
