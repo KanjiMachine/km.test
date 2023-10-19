@@ -138,11 +138,11 @@ KM_TEST_API module_id scan_module(const_string_view t_module_path);
 KM_TEST_API void scan_directory(const_string_view t_directory_path, scan_policy& t_scan_policy);
 
 //! @brief Scan the given directory for test modules.
-//! This overload passes a default-constructed scan policy object to scan_directory(const_string_view, scan_policy&).
 //! @tparam ScanPolicy The scan policy class to use.
 //! @param t_directory_path Path to the directory to scan.
-template<typename ScanPolicy = scan_policies::load_all, typename = std::enable_if_t<std::is_default_constructible_v<ScanPolicy>>>
-void scan_directory(const_string_view t_directory);
+//! @param ...t_scan_policy_args Arguments to forward to the ScanPolicy constructor.
+template<typename ScanPolicy, typename ...Args, typename = std::enable_if_t<std::is_constructible_v<ScanPolicy, Args...>>>
+void scan_directory(const_string_view t_directory, Args&& ...t_scan_policy_args);
 
 //! @brief Unload all the loaded test modules.
 KM_TEST_API void reset();

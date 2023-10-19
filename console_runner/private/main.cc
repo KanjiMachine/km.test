@@ -172,8 +172,10 @@ struct command_line_options
 	bool shuffle = false;
 	//! @brief List of test modules to scan.
 	std::vector<const_string_view> modules_to_scan;
-	//! @brief List of directories to scan for test modules.
+	//! @brief List of directories to scan (non-recursively) for test modules.
 	std::vector<const_string_view> directories_to_scan;
+	//! @brief List of directories to scan recursively for test modules.
+	std::vector<const_string_view> directories_to_scan_recursively;
 	//! @brief Path to the working directory for unit tests.
 	const_string_view work_dir = default_work_dir;
 };
@@ -220,6 +222,11 @@ bool main(int t_argc, char** t_argv)
 			.with_short_option('d')
 			.with_long_option("directory"_sv);
 
+		command_line_parser.add_optional_argument(&command_line_options::directories_to_scan_recursively, "directory-path"_sv)
+			.with_description("Add <directory-path> to the list of directories to scan for unit test modules. <directory-path> will be scanned recursively."_sv)
+			.with_short_option('D')
+			.with_long_option("directory-recursive"_sv);
+
 		command_line_parser.add_optional_argument(&command_line_options::work_dir, "directory"_sv)
 			.with_description("Override the working directory for unit tests."_sv)
 			.with_short_option('w')
@@ -251,7 +258,7 @@ bool main(int t_argc, char** t_argv)
 		return false;
 	}
 
-	if (options.modules_to_scan.empty() && options.directories_to_scan.empty())
+	if (options.modules_to_scan.empty() && options.directories_to_scan.empty() && options.directories_to_scan_recursively.empty())
 	{
 		// Scan the default directory.
 		options.directories_to_scan.emplace_back(default_unit_tests_dir);
@@ -273,7 +280,15 @@ bool main(int t_argc, char** t_argv)
 	{
 		std::filesystem::path const absolute_path = std::filesystem::absolute(to_path(directory_path));
 		std::cout << "Scanning directory '" << absolute_path.string() << "'...\n";
-		scan_directory(directory_path);
+		scan_directory<scan_policies::load_non_recursive>(directory_path);
+	}
+
+	// Then, the directories in the recursive directory list.
+	for (const_string_view directory_path : options.directories_to_scan_recursively)
+	{
+		std::filesystem::path const absolute_path = std::filesystem::absolute(to_path(directory_path));
+		std::cout << "Scanning directory '" << absolute_path.string() << "' recursively...\n";
+		scan_directory<scan_policies::load_all>(directory_path);
 	}
 
 	// Print which modules have been loaded.

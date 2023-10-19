@@ -11,10 +11,10 @@
 namespace km::test
 {
 
-template<typename ScanPolicy, typename>
-void scan_directory(const_string_view t_directory)
+template<typename ScanPolicy, typename ...Args, typename>
+void scan_directory(const_string_view t_directory, Args&& ...t_scan_policy_args)
 {
-	ScanPolicy policy;
+	ScanPolicy policy{ std::forward<Args>(t_scan_policy_args)... };
 	scan_directory(t_directory, policy);
 }
 
