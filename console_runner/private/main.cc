@@ -293,9 +293,10 @@ bool main(int t_argc, char** t_argv)
 
 	// Print which modules have been loaded.
 	std::vector<module_id> const modules = get_modules();
+	std::vector<test_id> tests = get_tests();
 	if (modules.size() > 0)
 	{
-		std::cout << "Found " << modules.size() << " unit test module" << ((modules.size() != 1) ? "s" : "") << ":\n";
+		std::cout << "Found " << tests.size() << " unit test" << ((tests.size() != 1) ? "s" : "") << " in " << modules.size() << " module" << ((modules.size() != 1) ? "s" : "") << ":\n";
 		for (module_id id : modules)
 		{
 			// Print the path relative from the unit tests directory.
@@ -309,7 +310,6 @@ bool main(int t_argc, char** t_argv)
 	}
 
 	// Early out if there's no test to run.
-	std::vector<test_id> tests = get_tests();
 	if (tests.empty())
 	{
 		std::cout << "No tests to run. Make sure the test modules have been placed in the unit tests directory, then re-run this program." << std::endl;
