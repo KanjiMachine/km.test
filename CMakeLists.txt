@@ -19,7 +19,7 @@ include(km-cmake OPTIONAL)
 if(NOT COMMAND km_cmake_check_version)
 	message(FATAL_ERROR "Failed to include the km-cmake module. Make sure that it has been installed correctly or that KM_CMAKE_PATH points to the directory containing the km.cmake modules.")
 endif()
-km_cmake_check_version(1)
+km_cmake_check_version(1.1)
 
 # User-configurable settings.
 
@@ -31,10 +31,6 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 
 add_subdirectory("source")
-
-if(OPTION_KM_TEST_CONSOLE_RUNNER)
-	message(STATUS "Building the test console runner.")
-	add_subdirectory("console_runner")
-endif()
+add_subdirectory("tools")
 
 km_generate_package_config()

@@ -161,7 +161,7 @@ private:
 };
 
 //! @brief Default directory where unit test modules will be searched.
-constexpr const_string_view default_unit_tests_dir = "unit-tests"_sv;
+constexpr const_string_view default_unit_tests_dir = KM_TEST_CONSOLE_RUNNER_DEFAULT_UNIT_TESTS_DIR;
 //! @brief Default working directory for unit tests.
 constexpr const_string_view default_work_dir = "."_sv;
 
