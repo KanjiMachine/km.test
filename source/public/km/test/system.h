@@ -29,77 +29,90 @@ private:
 	void* m_state;
 };
 
-enum class id_category
+enum class _id_category
 {
 	module,
 	test
 };
 
-//! @brief ID type for test module objects managed by the library.
-using module_id = id<id_category, id_category::module>;
+//! \brief ID type for test module objects managed by the library.
+using module_id = id<_id_category, _id_category::module>;
 
-//! @brief ID type for test objects managed by the library.
-using test_id = id<id_category, id_category::test>;
+//! \brief ID type for test objects managed by the library.
+using test_id = id<_id_category, _id_category::test>;
 
-//! @brief The result of a test.
+//! \brief The result of a test.
 struct result
 {
-	//! @brief Whether the test was successful or not.
+	//! \brief Whether the test was successful or not.
 	bool succeeded = false;
-	//! @brief In case of failure, whether the test failed with an unhandled exception or not.
+	//! \brief In case of failure, whether the test failed with an unhandled exception or not.
 	bool failed_with_exception = false;
-	//! @brief In case of failure, it contains the name of the file where the test failed; otherwise its value is unspecified.
+	//! \brief In case of failure, it contains the name of the file where the test failed; otherwise its value is unspecified.
 	const_string_view failure_file_name;
-	//! @brief In case of failure, it contains the line number of the file where the test failed; otherwise its value is unspecified.
+	//! \brief In case of failure, it contains the line number of the file where the test failed; otherwise its value is unspecified.
 	int failure_line_number = -1;
-	//! @brief In case of failure with unhandled exception, it contains the message embedded in the exception object.
-	//! The message is provided only if the exception is based on std::exception.
+	//! \brief In case of failure with unhandled exception, it contains the message embedded in the exception object.
+	//! \details The message is provided only if the exception is based on std::exception.
 	const_string_view exception_message;
-	//! @brief The amount of time that the test took to complete the execution, in nanoseconds.
+	//! \brief The amount of time that the test took to complete the execution, in nanoseconds.
 	std::uint_least64_t duration_ns = 0;
+	//! \brief The actual working directory used by the test.
+	//! \details The directory itself and its content are deleted automatically at the end of the test if it was successful.
+	//! If the test didn't use it, then it might be empty.
+	const_string_view working_directory;
 
-	explicit operator bool() const { return succeeded; }
+	//! \brief Check if the test succeeded or not.
+	//! \return true if it was successful; false otherwise.
+	explicit operator bool() const noexcept { return succeeded; }
 };
 
-//! @brief Interface for test runners.
+//! \brief Interface for test runners.
+//! \sa run_tests
 class runner
 {
 public:
 	virtual ~runner() {}
 
-	//! @brief Callback invoked when a test logs a message.
-	//! @param t_id ID of the test.
-	//! @param t_message The message to log.
+	//! \brief Callback invoked when a test logs a message.
+	//! \param t_id ID of the test.
+	//! \param t_message The message to log.
 	virtual void on_log(test_id t_id, const_string_view t_message) = 0;
 
-	//! @brief Callback invoked when the execution of a test starts.
-	//! @param t_id ID of the test being executed.
+	//! \brief Callback invoked when the execution of a test starts.
+	//! \param t_id ID of the test being executed.
 	virtual void on_test_begin(test_id t_id) = 0;
 
-	//! @brief Callback invoked when the execution of a test has terminated.
-	//! @param t_id ID of the test that has been executed.
-	//! @param t_result The result of such execution.
+	//! \brief Callback invoked when the execution of a test has terminated.
+	//! \param t_id ID of the test that has been executed.
+	//! \param t_result The result of such execution.
 	virtual void on_test_end(test_id t_id, result const& t_result) = 0;
 
-	//! @brief Callback invoked when there's an attempt to execute a non-existing test.
-	//! @param t_id The invalid test ID.
+	//! \brief Callback invoked when there's an attempt to execute a non-existing test.
+	//! \param t_id The invalid test ID.
 	virtual void on_invalid_test_id(test_id t_id) = 0;
 
-	//! @brief Callback invoked before a test module is being loaded.
-	//! @param t_id ID of the module being loaded.
+	//! \brief Callback invoked before a test module is being loaded.
+	//! \param t_id ID of the module being loaded.
 	virtual void on_before_module_load(module_id t_id) = 0;
 
-	//! @brief Callback invoked after a test module has been loaded.
-	//! @param t_id ID of the module that has been loaded.
+	//! \brief Callback invoked after a test module has been loaded.
+	//! \param t_id ID of the module that has been loaded.
 	virtual void on_after_module_load(module_id t_id) = 0;
 
-	//! @brief Callback invoked before a test module is being unloaded.
-	//! @param t_id ID of the module being unloaded.
+	//! \brief Callback invoked before a test module is being unloaded.
+	//! \param t_id ID of the module being unloaded.
 	virtual void on_before_module_unload(module_id t_id) = 0;
 
-	//! @brief Callback invoked after a test module has been unloaded.
-	//! @param t_id ID of the module that has been unloaded.
+	//! \brief Callback invoked after a test module has been unloaded.
+	//! \param t_id ID of the module that has been unloaded.
 	virtual void on_after_module_unload(module_id t_id) = 0;
+
+	//! \brief Callback invoked to determine whether the working directory of a test should be removed or not.
+	//! \param t_id ID of the test whose working directory is attempted to be removed.
+	//! \param t_working_directory Full path to the working directory.
+	//! \return true if the directory should be removed; false otherwise.
+	virtual bool should_delete_working_directory(test_id t_id, const_string_view t_working_directory) const = 0;
 };
 
 //! @brief Get the list of scanned test modules.
@@ -120,12 +133,12 @@ KM_TEST_API const_string_view get_module_path(module_id t_id);
 //! @return The name of the test on success; an empty string otherwise.
 KM_TEST_API const_string_view get_test_name(test_id t_id);
 
-//! @brief Run a selection of tests.
-//! The tests are executed in the exact same order as provided.
-//! @param t_tests IDs of the tests to run.
-//! @param t_work_directory The work directory that tests can use (obtained via km::test::dir() inside a test).
-//! @param t_runner The runner that will process the results of the tests.
-KM_TEST_API void run_tests(span<test_id const> t_tests, const_string_view t_work_directory, runner& t_runner);
+//! \brief Run a selection of tests.
+//! \details The tests are executed in the exact same order as provided.
+//! \param t_tests IDs of the tests to run.
+//! \param t_base_directory Base directory for unit tests (it contains the directories provided to tests via 'km::test::dir()').
+//! \param t_runner The runner that will process the result of the tests.
+KM_TEST_API void run_tests(span<test_id const> t_tests, const_string_view t_base_directory, runner& t_runner);
 
 //! @brief Scan a test module for tests.
 //! @param t_module_path Path to the test module to scan.

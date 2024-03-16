@@ -15,8 +15,17 @@
 #include <string>
 #include <vector>
 
+#if KM_PLATFORM_WINDOWS
+// Windows
+#include <Windows.h>
+#elif KM_PLATFORM_POSIX
+// POSIX
+#include <unistd.h>
+#endif
+
 // km.common
 #include <km/command_line/parser.h>
+#include <km/platform.h>
 #include <km/string_view_utils.h>
 
 // km.test
@@ -25,26 +34,56 @@
 namespace km::test::console_runner
 {
 
-//! @brief Info about failed tests.
+//! \brief Get the path to the directory that contains the console runner executable itself.
+//! \return The path to the console runner's directory.
+std::filesystem::path get_directory()
+{
+#if KM_PLATFORM_WINDOWS
+	char* pgmptr;
+	if (::_get_pgmptr(&pgmptr) == 0)
+	{
+		return std::filesystem::path{ pgmptr }.parent_path();
+	}
+	return std::filesystem::current_path();
+#elif KM_PLATFORM_POSIX
+	char pgmptr[1024];
+	::ssize_t pgmptr_length = ::readlink("/proc/self/exe", pgmptr, sizeof(pgmptr) - 1);
+	if ((pgmptr_length >= 0) && (pgmptr_length < static_cast<::ssize_t>(sizeof(pgmptr))))
+	{
+		pgmptr[pgmptr_length] = '\0';
+		return std::filesystem::path{ pgmptr }.parent_path();
+	}
+	// The "proc" file system is likely not available.
+	return std::filesystem::current_path();
+#else
+#pragma message("'km::test::console_runner::get_directory()' is not implemented properly for the target platform. The current working directory will be used instead.")
+	return std::filesystem::current_path();
+#endif
+}
+
+//! \brief Info about failed tests.
 struct failed_test_info
 {
-	//! @brief Id of the failed test.
+	//! \brief Id of the failed test.
 	test_id id;
-	//! @brief If true, then the test failed with an exception.
+	//! \brief If true, then the test failed with an exception.
 	bool failed_with_exception;
-	//! @brief Name of the file where the failure was triggered.
+	//! \brief Name of the file where the failure was triggered.
 	std::string failure_file_name;
-	//! @brief Line number where the failure was triggered.
+	//! \brief Line number where the failure was triggered.
 	int failure_line_number;
-	//! @brief The exception's message (if the test failed with an exception).
+	//! \brief The exception's message, if the test failed with an exception.
 	std::string exception_message;
+	//! \brief The test's working directory, if it requested one.
+	std::string working_directory;
 
 	failed_test_info(test_id t_id, result const& t_result) :
 		id{ t_id },
 		failed_with_exception{ t_result.failed_with_exception },
 		failure_file_name{ to_std_string(t_result.failure_file_name) },
 		failure_line_number{ t_result.failure_line_number },
-		exception_message{ to_std_string(t_result.exception_message) }
+		exception_message{ to_std_string(t_result.exception_message) },
+		working_directory{ to_std_string(t_result.working_directory) }
 	{
 	}
 };
@@ -53,9 +92,10 @@ struct failed_test_info
 class runner : public test::runner
 {
 public:
-	runner() :
+	explicit runner(bool t_keep_work_dir_for_failed_tests) :
 		m_failed_tests{},
-		m_total_duration_ns{ 0 }
+		m_total_duration_ns{ 0 },
+		m_delete_work_dirs{ !t_keep_work_dir_for_failed_tests }
 	{
 	}
 
@@ -153,31 +193,38 @@ public:
 	{
 		std::cout << "Unloaded test module '" << get_module_path(t_id) << "'.\n" << std::endl;
 	}
+
+	virtual bool should_delete_working_directory(test_id t_id, const_string_view t_working_directory) const override
+	{
+		return m_delete_work_dirs;
+	}
 	// ~runner
 
 private:
 	std::vector<failed_test_info> m_failed_tests;
 	std::uint_least64_t m_total_duration_ns;
+	bool m_delete_work_dirs;
 };
 
-//! @brief Default directory where unit test modules will be searched.
+//! \brief Default directory where unit test modules will be searched.
 constexpr const_string_view default_unit_tests_dir = KM_TEST_CONSOLE_RUNNER_DEFAULT_UNIT_TESTS_DIR;
-//! @brief Default working directory for unit tests.
-constexpr const_string_view default_work_dir = "."_sv;
 
-//! @brief Parsed command line options.
+//! \brief Parsed command line options.
 struct command_line_options
 {
-	//! @brief If true, then tests will be shuffled and executed in random order.
+	//! \brief If true, then tests will be shuffled and executed in random order.
 	bool shuffle = false;
-	//! @brief List of test modules to scan.
+	//! \brief Don't delete the content of the working directory for failed tests.
+	bool keep_work_dir_for_failed_tests = false;
+	//! \brief List of test modules to scan.
 	std::vector<const_string_view> modules_to_scan;
-	//! @brief List of directories to scan (non-recursively) for test modules.
+	//! \brief List of directories to scan (non-recursively) for test modules.
 	std::vector<const_string_view> directories_to_scan;
-	//! @brief List of directories to scan recursively for test modules.
+	//! \brief List of directories to scan recursively for test modules.
 	std::vector<const_string_view> directories_to_scan_recursively;
-	//! @brief Path to the working directory for unit tests.
-	const_string_view work_dir = default_work_dir;
+	//! \brief Path to the working directory for unit tests.
+	//! \details If empty, then a system-provided temporary directory is used.
+	const_string_view work_dir;
 };
 
 //! @brief Convert a string view to std::filesystem::path.
@@ -212,6 +259,11 @@ bool main(int t_argc, char** t_argv)
 			.with_short_option('s')
 			.with_long_option("shuffle"_sv);
 
+		command_line_parser.add_optional_flag(&command_line_options::keep_work_dir_for_failed_tests)
+			.with_description("Don't delete the content of the working directory for failed tests. The full path to the working directory will be printed for failed tests in the tests summary."_sv)
+			.with_short_option('k')
+			.with_long_option("keep-working-directory-on-failure"_sv);
+
 		command_line_parser.add_optional_argument(&command_line_options::modules_to_scan, "module-path"_sv)
 			.with_description("Add <module-path> to the list of unit test modules to load."_sv)
 			.with_short_option('m')
@@ -228,7 +280,7 @@ bool main(int t_argc, char** t_argv)
 			.with_long_option("directory-recursive"_sv);
 
 		command_line_parser.add_optional_argument(&command_line_options::work_dir, "directory"_sv)
-			.with_description("Override the working directory for unit tests."_sv)
+			.with_description("Override the base working directory for unit tests."_sv)
 			.with_short_option('w')
 			.with_long_option("working-directory"_sv);
 
@@ -250,18 +302,28 @@ bool main(int t_argc, char** t_argv)
 
 	std::error_code error;
 
-	// Determine the working directory for unit tests.
-	std::string const work_dir = std::filesystem::absolute(to_path(options.work_dir), error).string();
+	// Determine the base working directory for unit tests.
+	std::filesystem::path const work_dir = std::filesystem::absolute(options.work_dir.empty() ? std::filesystem::temp_directory_path() : to_path(options.work_dir), error);
 	if (error)
 	{
 		std::cerr << "Error: Failed to determine the work directory for unit tests.";
 		return false;
 	}
+	std::string const work_dir_path = work_dir.string();
 
+	std::string default_modules_dir_path;
 	if (options.modules_to_scan.empty() && options.directories_to_scan.empty() && options.directories_to_scan_recursively.empty())
 	{
 		// Scan the default directory.
-		options.directories_to_scan.emplace_back(default_unit_tests_dir);
+		std::filesystem::path const default_modules_dir = std::filesystem::absolute(get_directory() / to_path(default_unit_tests_dir), error);
+		if (error)
+		{
+			std::cerr << "Error: Failed to determine the default unit tests directory.";
+			return false;
+		}
+
+		default_modules_dir_path = default_modules_dir.string();
+		options.directories_to_scan.emplace_back(to_string_view(default_modules_dir_path));
 	}
 
 	// Init the test system.
@@ -340,8 +402,8 @@ bool main(int t_argc, char** t_argv)
 	std::cout << std::endl;
 
 	// Run the tests.
-	runner test_runner;
-	run_tests(to_span(tests), to_const_string_view(work_dir), test_runner);
+	runner test_runner{ options.keep_work_dir_for_failed_tests };
+	run_tests(to_span(tests), to_const_string_view(work_dir_path), test_runner);
 
 	// Print some stats.
 	std::vector<failed_test_info> const& failed_tests = test_runner.get_failed_tests();
@@ -387,6 +449,10 @@ bool main(int t_argc, char** t_argv)
 				{
 					std::cout << "      with exception '" << info.exception_message << "'\n";
 				}
+			}
+			if (!info.working_directory.empty() && options.keep_work_dir_for_failed_tests)
+			{
+				std::cout << "      with working directory: '" << info.working_directory << "'\n";
 			}
 		}
 	}

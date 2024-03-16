@@ -48,7 +48,7 @@ void test::clear_executor() noexcept
 	m_executor = nullptr;
 }
 
-void test::run(const_string_view t_work_dir, runner& t_runner)
+void test::run(const_string_view t_base_directory, runner& t_runner)
 {
 	if (m_executor == nullptr)
 	{
@@ -62,13 +62,13 @@ void test::run(const_string_view t_work_dir, runner& t_runner)
 	}
 
 	// Don't run another test in the same thread.
-	if (detail_test::current_test)
+	if (detail_test::current_test.has_value())
 	{
 		return;
 	}
 
-	detail_test::current_test = std::make_unique<_current_test>(get_id(), t_runner, t_work_dir);
-	result& current_result = detail_test::current_test->current_result;
+	detail_test::current_test.emplace(get_id(), t_runner, t_base_directory);
+	result& current_result = detail_test::current_test->get_result();
 	current_result.succeeded = true;
 
 	t_runner.on_test_begin(get_id());
@@ -101,7 +101,6 @@ void test::run(const_string_view t_work_dir, runner& t_runner)
 
 	// Compute the amount of time that the test took to finish.
 	current_result.duration_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time - start_time).count();
-
 	t_runner.on_test_end(get_id(), current_result);
 
 	detail_test::current_test.reset();

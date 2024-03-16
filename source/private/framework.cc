@@ -31,34 +31,31 @@ void logv(char const* t_message, std::va_list t_args)
 
 const_string_view dir()
 {
-	detail_test::_current_test* const info = detail_test::current_test.get();
-	if (info)
+	if (detail_test::current_test.has_value())
 	{
-		return info->work_dir;
+		detail_test::current_test->ensure_working_directory();
+		return detail_test::current_test->get_result().working_directory;
 	}
-
 	return {};
 }
 
 void failure(const_string_view t_file_name, int t_line_number)
 {
-	detail_test::_current_test* const info = detail_test::current_test.get();
-	if (info)
+	if (detail_test::current_test.has_value())
 	{
-		info->current_result.succeeded = false;
-		info->current_result.failure_file_name = t_file_name;
-		info->current_result.failure_line_number = t_line_number;
+		result& current_result = detail_test::current_test->get_result();
+		current_result.succeeded = false;
+		current_result.failure_file_name = t_file_name;
+		current_result.failure_line_number = t_line_number;
 	}
 }
 
-bool is_failed()
+bool is_failed() noexcept
 {
-	detail_test::_current_test* const info = detail_test::current_test.get();
-	if (info)
+	if (detail_test::current_test.has_value())
 	{
-		return !info->current_result.succeeded;
+		return !detail_test::current_test->get_result().succeeded;
 	}
-
 	return false;
 }
 

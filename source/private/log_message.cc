@@ -28,11 +28,10 @@ struct log_message::state
 log_message::log_message() :
 	m_state(new state{})
 {
-	detail_test::_current_test const* const info = detail_test::current_test.get();
-	if (info)
+	if (detail_test::current_test.has_value())
 	{
 		// Apply the current indentation settings.
-		m_state->buffer << std::setw(info->log_indent_level * 2) << std::setfill(' ') << "";
+		m_state->buffer << std::setw(detail_test::current_test->get_log_indent() * 2) << std::setfill(' ') << "";
 	}
 }
 
@@ -45,10 +44,9 @@ log_message::~log_message()
 {
 	if (m_state)
 	{
-		detail_test::_current_test const* const info = detail_test::current_test.get();
-		if (info)
+		if (detail_test::current_test.has_value())
 		{
-			info->current_runner.on_log(info->current_test_id, to_const_string_view(m_state->buffer.str()));
+			detail_test::current_test->get_runner().on_log(detail_test::current_test->get_id(), to_const_string_view(m_state->buffer.str()));
 		}
 		delete m_state;
 	}
@@ -361,11 +359,10 @@ log_indent::log_indent(std::size_t t_indent_level) :
 {
 	if (t_indent_level > 0)
 	{
-		detail_test::_current_test* const info = detail_test::current_test.get();
-		if (info)
+		if (detail_test::current_test.has_value())
 		{
 			m_indent_level = t_indent_level;
-			info->log_indent_level += t_indent_level;
+			detail_test::current_test->increase_log_indent(t_indent_level);
 		}
 	}
 }
@@ -374,10 +371,9 @@ log_indent::~log_indent()
 {
 	if (m_indent_level > 0)
 	{
-		detail_test::_current_test* const info = detail_test::current_test.get();
-		if (info)
+		if (detail_test::current_test.has_value())
 		{
-			info->log_indent_level -= m_indent_level;
+			detail_test::current_test->decrease_log_indent(m_indent_level);
 		}
 	}
 }

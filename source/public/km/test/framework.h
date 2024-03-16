@@ -29,7 +29,10 @@ KM_TEST_API void log(char const* t_message, ...);
 //! @param t_args The format arguments.
 KM_TEST_API void logv(char const* t_message, std::va_list t_args);
 
-//! @return The path to the working dir that tests can use for reading and writing files.
+//! \brief Get the test's working directory path.
+//! \details The working directory is different for each test and for each run (even for the same test).
+//! The working directory is automatically deleted after the test ends.
+//! \return The path to an existing directory that the test can use for reading and writing temporary files for the purpose of the test.
 KM_TEST_API const_string_view dir();
 
 //! @brief Mark the current test as failed.
@@ -38,8 +41,8 @@ KM_TEST_API const_string_view dir();
 //! @param t_line_number The source line number where the test failed.
 KM_TEST_API void failure(const_string_view t_file_name, int t_line_number);
 
-//! @return true if the test has failed, false otherwise.
-KM_TEST_API bool is_failed();
+//! \return true if the test has failed, false otherwise.
+KM_TEST_API bool is_failed() noexcept;
 
 }
 

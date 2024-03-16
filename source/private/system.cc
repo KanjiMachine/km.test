@@ -54,7 +54,7 @@ static void unload_module(module_id t_id, runner& t_runner)
 
 }
 
-void run_tests(span<test_id const> t_tests, const_string_view t_work_directory, runner& t_runner)
+void run_tests(span<test_id const> t_tests, const_string_view t_base_directory, runner& t_runner)
 {
 	if (detail_test::state == nullptr)
 	{
@@ -75,7 +75,7 @@ void run_tests(span<test_id const> t_tests, const_string_view t_work_directory, 
 				detail_test::unload_module(previous_test_module_id, t_runner);
 				previous_test_module_id = test_module_id;
 			}
-			current_test->run(t_work_directory, t_runner);
+			current_test->run(t_base_directory, t_runner);
 		}
 		else
 		{
