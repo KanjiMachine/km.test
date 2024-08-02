@@ -1,7 +1,7 @@
 //!
-//! @file   km/test/system.h
-//! @author KanjiMachine
-//! @brief  Unit tests system and API for runners.
+//! \file   km/test/system.h
+//! \author KanjiMachine
+//! \brief  Unit tests system and API for runners.
 //!
 
 #pragma once
@@ -115,22 +115,22 @@ public:
 	virtual bool should_delete_working_directory(test_id t_id, const_string_view t_working_directory) const = 0;
 };
 
-//! @brief Get the list of scanned test modules.
-//! @return A vector containing the IDs of the scanned modules.
+//! \brief Get the list of scanned test modules.
+//! \return A vector containing the IDs of the scanned modules.
 KM_TEST_API std::vector<module_id> get_modules();
 
-//! @brief Get the list of available tests.
-//! @return A vector containing the IDs of the available tests.
+//! \brief Get the list of available tests.
+//! \return A vector containing the IDs of the available tests.
 KM_TEST_API std::vector<test_id> get_tests();
 
-//! @brief Get the absolute path of a test module.
-//! @param t_id The module ID.
-//! @return The absolute path of the test module on success; an empty string otherwise.
+//! \brief Get the absolute path of a test module.
+//! \param t_id The module ID.
+//! \return The absolute path of the test module on success; an empty string otherwise.
 KM_TEST_API const_string_view get_module_path(module_id t_id);
 
-//! @brief Get the name of a test.
-//! @param t_id The test ID.
-//! @return The name of the test on success; an empty string otherwise.
+//! \brief Get the name of a test.
+//! \param t_id The test ID.
+//! \return The name of the test on success; an empty string otherwise.
 KM_TEST_API const_string_view get_test_name(test_id t_id);
 
 //! \brief Run a selection of tests.
@@ -140,24 +140,24 @@ KM_TEST_API const_string_view get_test_name(test_id t_id);
 //! \param t_runner The runner that will process the result of the tests.
 KM_TEST_API void run_tests(span<test_id const> t_tests, const_string_view t_base_directory, runner& t_runner);
 
-//! @brief Scan a test module for tests.
-//! @param t_module_path Path to the test module to scan.
-//! @return The ID of the scanned module on success; an invalid ID otherwise.
+//! \brief Scan a test module for tests.
+//! \param t_module_path Path to the test module to scan.
+//! \return The ID of the scanned module on success; an invalid ID otherwise.
 KM_TEST_API module_id scan_module(const_string_view t_module_path);
 
-//! @brief Scan the given directory for test modules.
-//! @param t_directory_path Path to the directory to scan.
-//! @param t_scan_policy The scan policy to use.
+//! \brief Scan the given directory for test modules.
+//! \param t_directory_path Path to the directory to scan.
+//! \param t_scan_policy The scan policy to use.
 KM_TEST_API void scan_directory(const_string_view t_directory_path, scan_policy& t_scan_policy);
 
-//! @brief Scan the given directory for test modules.
-//! @tparam ScanPolicy The scan policy class to use.
-//! @param t_directory_path Path to the directory to scan.
-//! @param ...t_scan_policy_args Arguments to forward to the ScanPolicy constructor.
-template<typename ScanPolicy, typename ...Args, typename = std::enable_if_t<std::is_constructible_v<ScanPolicy, Args...>>>
+//! \brief Scan the given directory for test modules.
+//! \tparam ScanPolicy The scan policy class to use.
+//! \param t_directory_path Path to the directory to scan.
+//! \param ...t_scan_policy_args Arguments to forward to the ScanPolicy constructor.
+template<typename ScanPolicy, typename ...Args, std::enable_if_t<std::is_constructible_v<ScanPolicy, Args...>>* = nullptr>
 void scan_directory(const_string_view t_directory, Args&& ...t_scan_policy_args);
 
-//! @brief Unload all the loaded test modules.
+//! \brief Unload all the loaded test modules.
 KM_TEST_API void reset();
 
 }

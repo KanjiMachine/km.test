@@ -1,7 +1,7 @@
 //!
-//! @file   module.cc
-//! @author KanjiMachine
-//! @brief  Binary module containing tests definitions.
+//! \file   module.cc
+//! \author KanjiMachine
+//! \brief  Binary module containing tests definitions.
 //!
 
 #include "module.h"
@@ -40,7 +40,7 @@ static module_id current_module_id;
 namespace
 {
 
-//! @brief Helper class that wraps calls to SetErrorMode in a RAII fashion.
+//! \brief Helper class that wraps calls to SetErrorMode in a RAII fashion.
 class error_mode_scope
 {
 public:

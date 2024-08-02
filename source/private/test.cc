@@ -1,7 +1,7 @@
 //!
-//! @file   test.cc
-//! @author KanjiMachine
-//! @brief  Unit test object.
+//! \file   test.cc
+//! \author KanjiMachine
+//! \brief  Unit test object.
 //!
 
 #include "test.h"

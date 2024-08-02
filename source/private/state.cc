@@ -1,7 +1,7 @@
 //!
-//! @file   state.cc
-//! @author KanjiMachine
-//! @brief  Unit tests system state.
+//! \file   state.cc
+//! \author KanjiMachine
+//! \brief  Unit tests system state.
 //!
 
 #include "state.h"
@@ -96,7 +96,7 @@ void _state::scan_directory(std::filesystem::path const& t_directory_path, scan_
 	std::filesystem::directory_iterator const end;
 	for (std::filesystem::directory_entry entry : std::filesystem::directory_iterator{ t_directory_path, std::filesystem::directory_options::follow_directory_symlink, error_code })
 	{
-		// @todo Maybe we can ignore some error codes.
+		// \todo Maybe we can ignore some error codes.
 		if (error_code)
 		{
 			return;

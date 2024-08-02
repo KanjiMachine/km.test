@@ -1,7 +1,7 @@
 //!
-//! @file   system.cc
-//! @author KanjiMachine
-//! @brief  Unit tests system and API for runners.
+//! \file   system.cc
+//! \author KanjiMachine
+//! \brief  Unit tests system and API for runners.
 //!
 
 #include "system.h"
@@ -40,9 +40,9 @@ system::~system()
 namespace detail_test
 {
 
-//! @brief Unload a test module.
-//! @param t_id The ID of the module to unload.
-//! @param t_runner The runner handling the tests.
+//! \brief Unload a test module.
+//! \param t_id The ID of the module to unload.
+//! \param t_runner The runner handling the tests.
 static void unload_module(module_id t_id, runner& t_runner)
 {
 	detail_test::module* const current_module = detail_test::state->get_module(t_id);

@@ -1,7 +1,7 @@
 //!
-//! @file   current_test.h
-//! @author KanjiMachine
-//! @brief  Per-thread info about the current test.
+//! \file   current_test.h
+//! \author KanjiMachine
+//! \brief  Per-thread info about the current test.
 //!
 
 #pragma once

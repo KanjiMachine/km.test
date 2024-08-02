@@ -1,7 +1,7 @@
 //!
-//! @file   km/test/log_message.inl
-//! @author KanjiMachine
-//! @brief  Logging utilities for unit tests.
+//! \file   km/test/log_message.inl
+//! \author KanjiMachine
+//! \brief  Logging utilities for unit tests.
 //!
 
 #pragma once

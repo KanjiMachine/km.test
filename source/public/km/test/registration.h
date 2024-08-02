@@ -1,7 +1,7 @@
 //!
-//! @file   km/test/registration.h
-//! @author KanjiMachine
-//! @brief  test registration utility.
+//! \file   km/test/registration.h
+//! \author KanjiMachine
+//! \brief  test registration utility.
 //!
 
 #pragma once
@@ -15,11 +15,11 @@
 namespace km::test
 {
 
-//! @brief Signature of test executor functions.
+//! \brief Signature of test executor functions.
 using executor_callback = void(*)();
 
-//! @brief Test registration class.
-//! KM_TEST() employs this class to perform test registration during static initialization.
+//! \brief Test registration class.
+//! \details KM_TEST() uses this class to perform test registration during static initialization.
 class KM_TEST_API registration
 {
 public:
@@ -27,7 +27,7 @@ public:
 	~registration();
 
 private:
-	//! @brief The registered test's name. If it's empty, then the test registration has failed.
+	//! \brief The registered test's name. If it's empty, then the test registration has failed.
 	std::string m_test_name;
 };
 

@@ -1,7 +1,7 @@
 //!
-//! @file   current_test.cc
-//! @author KanjiMachine
-//! @brief  Per-thread info about the current test.
+//! \file   current_test.cc
+//! \author KanjiMachine
+//! \brief  Per-thread info about the current test.
 //!
 
 #include "current_test.h"

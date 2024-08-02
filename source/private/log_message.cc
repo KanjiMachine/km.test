@@ -1,7 +1,7 @@
 //!
-//! @file   log_message.cc
-//! @author KanjiMachine
-//! @brief  Logging utilities for unit tests.
+//! \file   log_message.cc
+//! \author KanjiMachine
+//! \brief  Logging utilities for unit tests.
 //!
 
 #include "log_message.h"

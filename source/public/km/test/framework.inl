@@ -1,7 +1,7 @@
 //!
-//! @file   km/test/framework.inl
-//! @author KanjiMachine
-//! @brief  Unit tests test framework.
+//! \file   km/test/framework.inl
+//! \author KanjiMachine
+//! \brief  Unit tests test framework.
 //!
 
 #pragma once

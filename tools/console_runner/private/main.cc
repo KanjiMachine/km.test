@@ -1,7 +1,7 @@
 //!
-//! @file   main.cc
-//! @author KanjiMachine
-//! @brief  Unit tests console runner program entry point.
+//! \file   main.cc
+//! \author KanjiMachine
+//! \brief  Unit tests console runner program entry point.
 //!
 
 // C++
@@ -88,7 +88,7 @@ struct failed_test_info
 	}
 };
 
-//! @brief Test runner implementation.
+//! \brief Test runner implementation.
 class runner : public test::runner
 {
 public:
@@ -99,12 +99,12 @@ public:
 	{
 	}
 
-	//! @brief Get info about the failed tests.
-	//! @return A vector containing info about the failed tests.
+	//! \brief Get info about the failed tests.
+	//! \return A vector containing info about the failed tests.
 	std::vector<failed_test_info> const& get_failed_tests() const { return m_failed_tests; }
 
-	//! @brief Get the total duration of the tests.
-	//! @return The total duration of the tests in nanoseconds.
+	//! \brief Get the total duration of the tests.
+	//! \return The total duration of the tests in nanoseconds.
 	std::chrono::nanoseconds get_total_duration() const
 	{
 		return std::chrono::nanoseconds{ m_total_duration_ns };
@@ -227,18 +227,18 @@ struct command_line_options
 	const_string_view work_dir;
 };
 
-//! @brief Convert a string view to std::filesystem::path.
-//! @param t_string The string view to convert.
-//! @return The string view as std::filesystem::path.
+//! \brief Convert a string view to std::filesystem::path.
+//! \param t_string The string view to convert.
+//! \return The string view as std::filesystem::path.
 std::filesystem::path to_path(const_string_view t_string)
 {
 	return { t_string.begin(), t_string.end() };
 }
 
-//! @brief Application entry point.
-//! @param t_argc The amount of command line arguments.
-//! @param t_argv The command line arguments vector.
-//! @return true on application success; false otherwise.
+//! \brief Application entry point.
+//! \param t_argc The amount of command line arguments.
+//! \param t_argv The command line arguments vector.
+//! \return true on application success; false otherwise.
 bool main(int t_argc, char** t_argv)
 {
 	command_line_options options{};

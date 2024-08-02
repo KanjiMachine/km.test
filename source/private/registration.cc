@@ -1,7 +1,7 @@
 //!
-//! @file   registration.cc
-//! @author KanjiMachine
-//! @brief  test registration utility.
+//! \file   registration.cc
+//! \author KanjiMachine
+//! \brief  test registration utility.
 //!
 
 #include "registration.h"

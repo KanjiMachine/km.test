@@ -1,7 +1,7 @@
 //!
-//! @file   framework.cc
-//! @author KanjiMachine
-//! @brief  Unit tests test framework.
+//! \file   framework.cc
+//! \author KanjiMachine
+//! \brief  Unit tests test framework.
 //!
 
 #include "framework.h"
