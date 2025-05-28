@@ -284,7 +284,7 @@ bool main(int t_argc, char** t_argv)
 			.with_short_option('w')
 			.with_long_option("working-directory"_sv);
 
-		command_line_parser.set_program_foot_notes("If no module or directory is specified with -m or -d, then the program will behave as if the single optional argument \"-d 'UnitTests'\" was specified."_sv);
+		command_line_parser.set_program_foot_notes("If no module or directory is specified with -m or -d, then the program will behave as if the single optional argument \"-d '" KM_TEST_CONSOLE_RUNNER_DEFAULT_UNIT_TESTS_DIR "'\" was specified."_sv);
 
 		switch (command_line_parser.parse(options, t_argv + 1))
 		{

@@ -1,3 +1,13 @@
+# The console runner uses a plugin system for loading unit tests.
+# For this system to work, it is necessary to link 'km.test' dynamically, and unit tests MUST do the same.
+get_target_property(_KM_TEST_LIBRARY_TYPE km::test TYPE)
+if(NOT "${_KM_TEST_LIBRARY_TYPE}" STREQUAL "SHARED_LIBRARY")
+	message(
+		FATAL_ERROR
+		"'km.test' console runner requires 'km.test' to be built as shared library, which is not the case in the current configuration. Please either enable building as shared library (BUILD_SHARED_LIBS) or disable the console runner target (OPTION_KM_TEST_CONSOLE_RUNNER)."
+	)
+endif()
+
 find_package(km.common REQUIRED)
 
 add_executable(km_test_console_runner)
